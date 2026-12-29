@@ -4,11 +4,13 @@ Recriação em Roblox do jogo **Shark Dentist** (Alice Games, Steam): horror rog
 
 Tudo em Luau puro, sem assets externos: o mundo (clínica + tubarão + dentes), o HUD e as regras são gerados pelo código.
 
-## Novidades da v2
-- **Equipamento na mao**: seringa, espelho, broca, alicate e serra aparecem em primeira pessoa no canto inferior direito, com luz propria para nao sumir no escuro.
-- **Animacoes de uso**: broca vibra e gira a ponta, serra gira o disco, alicate abre/fecha, seringa empurra o embolo, espelho inclina; tudo reage ao mouse (sway) e a respiracao.
-- **Tubarao vivo**: corpo respira e balanca (mais rapido com estresse), mandibula abre junto, olhos esquentam de amarelo para vermelho conforme o estresse, dente tremendo durante o tratamento, "pop" ao concluir, faiscas/particulas no dente.
-- **Cenario arredondado**: tubarao de formas organicas (bolas e cilindros), plataforma redonda, luminaria cirurgica redonda com anel de bulbos, lampadas industriais, monitor CRT redondo, carrinho circular, correntes de elos, tubulacoes com flanges/valvula, suporte de soro e ventilacoes redondas.
+## Novidades da v3
+- **Tubarao voxel (pixel 3D)**: o tubarao e um grande modelo 3D formado por milhares de voxels (blocos de 0,8 studs) com silhueta de tubarao branco de verdade: focinho, barbatana dorsal, peitorais, pelvicas, cauda em dois lobos, guelras, barriga clara, boca aberta com gengiva, lingua e dentes. Cada voxel tem variacao de tom (parece pixel art 3D).
+- **Boca viva**: mandibula inferior animada abre e fecha respirando, abre mais com estresse, treme nas crises e morde fechando quando voce morre; dentes vibram durante o tratamento, dao um estalo ("pop") ao concluir e as particulas acompanham.
+- **Ferramentas com luva cirurgica**: mao de luva azul e manga de avental segurando cada instrumento em primeira pessoa, com luz propria.
+- **Icones 3D na hotbar**: cada slot mostra o proprio instrumento em 3D girando devagar (ViewportFrame) em vez de icone chapado.
+- **HUD realista**: painel clinico escuro com gradientes, fontes SourceSans/Code, barras finas arredondadas, anel de mira e botoes com contorno.
+- **Cenario ajustado**: plataforma, luminaria cirurgica sobre a boca, lampadas, monitor CRT, correntes e tubulacoes em volta do novo tubarao.
 
 ## Arquivos
 
@@ -19,7 +21,7 @@ Tudo em Luau puro, sem assets externos: o mundo (clínica + tubarão + dentes), 
 | `SharkClient.lua` | `StarterPlayer/StarterPlayerScripts/SharkClient` | HUD, mira, raycast dos dentes, telas de morte/melhoria, input PC e mobile |
 
 ## Jeito mais rápido — abrir o place pronto (.rbxlx)
-1. Baixe `SharkDentist.rbxlx` (release v1.0).
+1. Baixe `SharkDentist.rbxlx` (release v3.0).
 2. Abra o **Roblox Studio** → **File → Open from File...** → escolha `SharkDentist.rbxlx`.
 3. Aperte **F5 (Play)**. O mundo inteiro (clínica, tubarão, HUD) é montado na hora pelo `SharkServer`/`SharkClient` que já vêm dentro do place.
 4. Para jogar no celular: **File → Publish to Roblox** (cria o jogo na sua conta) e abra pelo app do Roblox.
@@ -89,10 +91,10 @@ Você fica na plataforma em frente à boca do tubarão, em primeira pessoa.
 - Quantidade de dentes: `local count = math.min(3 + patient, 10)` em `generateTeeth`.
 - Chance de ocultos: `hiddenChance = math.min(0.10 + 0.05 * (patient - 1), 0.45)`.
 - Upgrades: tabela `UPGRADES` e os multiplicadores em `tickGame`/`startPatient`.
-- Tamanho/posição da câmera: `placePlayer` (`CFrame.lookAt(Vector3.new(0, 5.45, -10.5), Vector3.new(0, 7.3, 3))`).
+- Tamanho/posição da câmera: `placePlayer` (`CFrame.lookAt(Vector3.new(0, 5.5, -11.4), Vector3.new(0, 8.4, -3.5))`).
 
 ## Notas
 - Single-player por servidor (o estado do paciente é compartilhado no servidor; um jogador por servidor é o modo pensado).
 - Sem DataStore: progresso é por sessão.
-- Sem sons/imagens externas; apenas o "ping" embutido do Roblox para o monitor.
+- Sem imagens externas: tudo e gerado por codigo. Sons embutidos do Roblox (ping do monitor, estalo do dente e baque da mordida).
 - É uma homenagem de fã feita a partir das descrições públicas do jogo original; o Shark Dentist original é da Alice Games.
