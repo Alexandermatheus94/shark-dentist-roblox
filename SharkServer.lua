@@ -115,71 +115,173 @@ local function toothArc(i, count, zBase, zDepth, radius)
 	return x, z, ang
 end
 
+-- ============================================================
+-- TUBARAO VOXEL (pixel 3D): silhueta de tubarao branco real
+-- ============================================================
+local SHARK_ORIGIN = CFrame.new(0, 12.2, 3.0)
+local VOX = 0.8
+local GAPV = 0.035
+local MOUTH_Y = -2.1
+local HINGE_Z = 5.6
+local GAPE = 2.5
+local GAPE_LEN = 18.2
+local JAW_Z_MIN = -9.4
+
+-- perfil: {z, rx (meia largura), ry (meia altura), cy (centro vertical)}
+local PROFILE = {
+	{-12.6, 0.01, 0.01, 0.15},
+	{-11.2, 2.0, 1.55, 0.10},
+	{-9.6, 3.5, 2.65, 0.0},
+	{-7.6, 4.9, 3.8, 0.0},
+	{-5.0, 6.0, 4.75, 0.0},
+	{-2.0, 6.9, 5.5, 0.0},
+	{2.0, 7.2, 5.85, 0.0},
+	{6.0, 6.9, 5.55, 0.05},
+	{10.0, 6.0, 4.8, 0.10},
+	{14.0, 4.4, 3.55, 0.15},
+	{17.5, 2.8, 2.35, 0.20},
+	{20.5, 1.6, 1.4, 0.25},
+	{23.0, 0.85, 0.8, 0.30},
+	{25.0, 0.42, 0.42, 0.30},
+	{26.4, 0.01, 0.01, 0.30},
+}
+
+local function profileAt(z)
+	local p = PROFILE
+	if z <= p[1][1] or z >= p[#p][1] then return 0, 0, 0.3 end
+	for i = 1, #p - 1 do
+		local a, b = p[i], p[i + 1]
+		if z <= b[1] then
+			local t = (z - a[1]) / (b[1] - a[1])
+			return a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t, a[4] + (b[4] - a[4]) * t
+		end
+	end
+	return 0, 0, 0.3
+end
+
+local function gapeAt(z)
+	if z >= HINGE_Z then return 0 end
+	local t = clamp((HINGE_Z - z) / GAPE_LEN, 0, 1)
+	return GAPE * (t ^ 0.85)
+end
+
+local function inTri(px, py, ax, ay, bx, by, cx, cy)
+	local d1 = (px - bx) * (ay - by) - (ax - bx) * (py - by)
+	local d2 = (px - cx) * (by - cy) - (bx - cx) * (py - cy)
+	local d3 = (px - ax) * (cy - ay) - (cx - ax) * (py - ay)
+	local hasNeg = (d1 < 0) or (d2 < 0) or (d3 < 0)
+	local hasPos = (d1 > 0) or (d2 > 0) or (d3 > 0)
+	return not (hasNeg and hasPos)
+end
+
+local function triTipWeight(px, py, ax, ay, bx, by, cx, cy)
+	local den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+	if den == 0 then return 0 end
+	local wa = ((by - cy) * (px - cx) + (cx - bx) * (py - cy)) / den
+	local wb = ((cy - ay) * (px - cx) + (ax - cx) * (py - cy)) / den
+	return clamp(1 - wa - wb, 0, 1)
+end
+
+-- paleta por categoria (0-255)
+local CAT_COLOR = {
+	[1] = {56, 68, 80},      -- dorso escuro
+	[2] = {76, 90, 102},     -- dorso medio
+	[3] = {102, 116, 126},   -- flanco
+	[4] = {134, 144, 152},   -- flanco claro
+	[5] = {204, 206, 198},   -- barriga
+	[6] = {180, 184, 177},   -- barriga sombra
+	[7] = {150, 72, 80},     -- gengiva superior
+	[8] = {168, 90, 96},     -- gengiva inferior
+	[9] = {52, 12, 16},      -- fundo da boca
+	[10] = {20, 6, 8},       -- garganta
+	[11] = {22, 30, 38},     -- guelras
+	[12] = {60, 72, 84},     -- nadadeira escura
+	[13] = {86, 100, 112},   -- nadadeira media
+	[14] = {140, 150, 156},  -- nadadeira clara (baixo)
+}
+
+local function finKind(x, y, z)
+	local ax = math.abs(x)
+	-- dorsal principal
+	if inTri(z, y, 3.0, 4.4, 9.2, 4.2, 11.6, 11.2) then
+		local v = triTipWeight(z, y, 3.0, 4.4, 9.2, 4.2, 11.6, 11.2)
+		if ax <= 1.05 - 0.62 * v then return 12 end
+	end
+	-- segunda dorsal
+	if inTri(z, y, 15.2, 2.8, 18.4, 2.4, 19.6, 6.4) then
+		local v = triTipWeight(z, y, 15.2, 2.8, 18.4, 2.4, 19.6, 6.4)
+		if ax <= 0.85 - 0.45 * v then return 12 end
+	end
+	-- lobo superior da cauda
+	if inTri(z, y, 20.2, 0.8, 24.6, 0.5, 26.4, 9.0) then
+		local v = triTipWeight(z, y, 20.2, 0.8, 24.6, 0.5, 26.4, 9.0)
+		if ax <= 1.0 - 0.6 * v then return 12 end
+	end
+	-- lobo inferior da cauda
+	if inTri(z, y, 20.8, 0.4, 24.6, 0.2, 24.8, -4.6) then
+		local v = triTipWeight(z, y, 20.8, 0.4, 24.6, 0.2, 24.8, -4.6)
+		if ax <= 0.95 - 0.55 * v then return 12 end
+	end
+	-- peitoral
+	if ax > 5.4 and ax < 14.2 then
+		local u = (ax - 5.4) / 8.8
+		local zLead = 1.4 + 8.6 * u
+		local chord = 4.4 - 3.6 * u
+		if z <= zLead and z >= zLead - chord then
+			local yc = -1.2 - 2.2 * u
+			if math.abs(y - yc) <= 0.55 - 0.28 * u then
+				return (y < yc) and 14 or 13
+			end
+		end
+	end
+	-- pelvica
+	if ax > 2.1 and ax < 5.1 then
+		local u = (ax - 2.1) / 3.0
+		local zLead = 11.6 + 4.2 * u
+		local chord = 2.6 - 1.9 * u
+		if z <= zLead and z >= zLead - chord then
+			local yc = -3.6 - 1.0 * u
+			if math.abs(y - yc) <= 0.5 - 0.15 * u then
+				return (y < yc) and 14 or 13
+			end
+		end
+	end
+	return nil
+end
+
+local function bodyCat(x, y, z, rx, ry, cy)
+	local v = (y - cy) / ry
+	local base
+	if v > 0.62 then base = 1
+	elseif v > 0.28 then base = 2
+	elseif v > -0.04 then base = 3
+	elseif v > -0.40 then base = 4
+	elseif v > -0.74 then base = 6
+	else base = 5 end
+	-- guelras (5 riscos escuros no lateral, atras do olho)
+	if math.abs(x) > rx * 0.74 and y > -2.6 and y < 1.9 and z > -2.4 and z < 4.2 then
+		for gi = 0, 4 do
+			local gz = -1.5 + gi * 1.2 - y * 0.08
+			if math.abs(z - gz) < 0.36 then
+				base = 11
+				break
+			end
+		end
+	end
+	return base
+end
+
 local function buildShark(parent)
 	local shark = Instance.new("Model")
 	shark.Name = "Shark"
 	shark.Parent = parent
 	world.shark = shark
+	world.sharkOrigin = SHARK_ORIGIN
 
-	-- corpo animado (respira / balanca / estremece). A mandibula fica fora desse modelo.
 	local body = Instance.new("Model")
 	body.Name = "SharkBody"
 	body.Parent = shark
-	local BODY_PIVOT = CFrame.new(0, 11.8, 12)
-	body.WorldPivot = BODY_PIVOT
-	world.bodyModel = body
-	world.bodyPivot = BODY_PIVOT
 
-	-- === corpo ===
-	zcyl(body, "Torso", 27.5, 15.2, CFrame.new(0, 11.4, 24.2), SKIN, Enum.Material.SmoothPlastic)
-	ball(body, "Shoulder", Vector3.new(16.8, 15.6, 16.0), CFrame.new(0, 11.4, 11.6), SKIN)
-	ball(body, "Belly", Vector3.new(14.6, 7.4, 20.0), CFrame.new(0, 6.0, 21.8), BELLY)
-	ball(body, "TailTaper", Vector3.new(10.5, 9.2, 11.0), CFrame.new(0, 11.2, 36.4), SKIN)
-	ball(body, "DorsalFin", Vector3.new(1.6, 7.8, 9.4), CFrame.new(0, 18.9, 21.8) * CFrame.Angles(math.rad(-20), 0, 0), SKIN_DARK)
-	ball(body, "DorsalFin2", Vector3.new(1.2, 3.2, 4.0), CFrame.new(0, 16.0, 33.6) * CFrame.Angles(math.rad(-16), 0, 0), SKIN_DARK)
-	ball(body, "TailUpper", Vector3.new(1.5, 7.8, 7.0), CFrame.new(0, 17.0, 40.0) * CFrame.Angles(math.rad(28), 0, 0), SKIN_DARK)
-	ball(body, "TailLower", Vector3.new(1.3, 5.0, 5.0), CFrame.new(0, 11.0, 40.6) * CFrame.Angles(math.rad(-32), 0, 0), SKIN_DARK)
-	for _, side in ipairs({-1, 1}) do
-		ball(body, "PectoralFin", Vector3.new(7.8, 1.7, 5.6),
-			CFrame.new(side * 8.6, 8.2, 12.0) * CFrame.Angles(math.rad(-8), math.rad(side * 22), math.rad(side * 34)), SKIN_DARK)
-		ball(body, "PelvicFin", Vector3.new(4.6, 1.2, 3.4),
-			CFrame.new(side * 5.6, 6.6, 27.0) * CFrame.Angles(0, math.rad(side * 14), math.rad(side * 26)), SKIN_DARK)
-	end
-
-	-- === cabeca ===
-	ball(body, "Head", Vector3.new(17.2, 10.6, 16.6), CFrame.new(0, 12.6, 4.6), SKIN)
-	ball(body, "Snout", Vector3.new(14.2, 6.0, 9.8), CFrame.new(0, 11.35, -1.6), SKIN)
-	ball(body, "SnoutTip", Vector3.new(10.6, 4.2, 6.0), CFrame.new(0, 10.9, -4.8), SKIN)
-	for _, side in ipairs({-1, 1}) do
-		ball(body, "LipPad", Vector3.new(4.8, 2.2, 7.4), CFrame.new(side * 4.7, 9.85, 1.6), SKIN_DARK)
-		ball(body, "Nostril", Vector3.new(0.46, 0.32, 0.46), CFrame.new(side * 1.15, 11.25, -7.45), Color3.fromRGB(24, 26, 30))
-		-- olhos
-		ball(body, "Eye", Vector3.new(1.55, 1.55, 1.55), CFrame.new(side * 7.5, 12.7, 1.15), Color3.fromRGB(6, 7, 9))
-		local pupil = ball(body, "Pupil", Vector3.new(0.56, 0.56, 0.56), CFrame.new(side * 8.12, 12.78, 0.72),
-			Color3.fromRGB(255, 226, 170), Enum.Material.Neon)
-		local el = Instance.new("PointLight")
-		el.Color = Color3.fromRGB(255, 190, 120)
-		el.Brightness = 0.35
-		el.Range = 6
-		el.Shadows = false
-		el.Parent = pupil
-		table.insert(world.eyeLights, el)
-		-- "sobrancelha" arredondada (deixa a cara brava)
-		ball(body, "Brow", Vector3.new(2.1, 0.85, 1.7),
-			CFrame.new(side * 7.5, 13.55, 1.05) * CFrame.Angles(0, 0, math.rad(-side * 20)), SKIN_DARK)
-		-- guelras
-		for g = 1, 4 do
-			ball(body, "Gill" .. g, Vector3.new(0.26, 2.7, 0.55),
-				CFrame.new(side * 7.35, 11.7, 9.7 + g * 1.05) * CFrame.Angles(0, 0, math.rad(side * 6)), Color3.fromRGB(28, 34, 40))
-		end
-	end
-
-	-- === boca ===
-	ball(body, "MouthCavity", Vector3.new(13.4, 8.4, 14.2), CFrame.new(0, 7.4, 7.6), MOUTH_DARK)
-	ball(body, "Throat", Vector3.new(8.6, 5.4, 4.6), CFrame.new(0, 7.1, 14.2), Color3.fromRGB(6, 4, 5))
-	-- lingua fica na mandibula (ver abaixo)
-
-	-- === dentes ===
 	local teethFolder = Instance.new("Folder")
 	teethFolder.Name = "Teeth"
 	teethFolder.Parent = body
@@ -187,47 +289,230 @@ local function buildShark(parent)
 	local jaw = Instance.new("Model")
 	jaw.Name = "LowerJawModel"
 	jaw.Parent = shark
-	local hingeCF = CFrame.new(0, 5.4, 11.4)
+
+	-- corpo fica estatico (milhares de voxels); a mandibula gira no cliente
+	world.bodyModel = nil
+	world.bodyPivot = nil
+
+	-- ===== grade de voxels =====
+	local X0, Y0, Z0 = -8.0, -7.2, -12.8
+	local NX, NY, NZ = 21, 27, 51
+	local grid = {}
+	for iz = 1, NZ do
+		local col = { }
+		for iy = 1, NY do col[iy] = { } end
+		grid[iz] = col
+	end
+
+	for iz = 1, NZ do
+		local z = Z0 + (iz - 1) * VOX
+		local rx, ry, cy = profileAt(z)
+		local g = gapeAt(z)
+		local yUp = MOUTH_Y
+		local yLo = MOUTH_Y - g
+		local col = grid[iz]
+		for iy = 1, NY do
+			local y = Y0 + (iy - 1) * VOX
+			local row = col[iy]
+			for ix = 1, NX do
+				local x = X0 + (ix - 1) * VOX
+				local cell = 0
+				local inBody = false
+				if rx > 0 then
+					local nx = x / rx
+					local ny = (y - cy) / ry
+					inBody = (nx * nx + ny * ny) <= 1.0
+				end
+				if inBody then
+					local lower = false
+					local cat = nil
+					if z <= HINGE_Z then
+						local halfM = rx * math.sqrt(math.max(0, 1 - ((yUp - cy) / ry) ^ 2)) * 0.82
+						local inCut = math.abs(x) <= math.max(0.45, halfM)
+						if inCut and y < yUp then
+							if y < yLo and z >= JAW_Z_MIN then
+								lower = true
+								if (yLo - y) <= 0.62 then
+									cat = 8
+								else
+									cat = bodyCat(x, y, z, rx, ry, cy)
+								end
+							else
+								cat = nil -- vao da boca
+							end
+						else
+							if inCut and (y - yUp) <= 0.62 then
+								cat = 7
+							else
+								cat = bodyCat(x, y, z, rx, ry, cy)
+							end
+						end
+					else
+						cat = bodyCat(x, y, z, rx, ry, cy)
+					end
+					if cat then
+						local sh = bit32.bxor(ix * 73856093, iy * 19349663, iz * 83492791) % 4
+						cell = cat * 8 + sh
+						if lower then cell = cell + 1024 end
+					end
+				else
+					local fc = finKind(x, y, z)
+					if fc then
+						local sh = bit32.bxor(ix * 73856093, iy * 19349663, iz * 83492791) % 4
+						cell = fc * 8 + sh
+					end
+				end
+				row[ix] = cell
+			end
+		end
+	end
+
+	-- remove voxels internos (so a casca)
+	for iz = 1, NZ do
+		for iy = 1, NY do
+			local row = grid[iz][iy]
+			for ix = 1, NX do
+				if row[ix] ~= 0 then
+					local xm = ix > 1 and grid[iz][iy][ix - 1] ~= 0
+					local xp = ix < NX and grid[iz][iy][ix + 1] ~= 0
+					local ym = iy > 1 and grid[iz][iy - 1][ix] ~= 0
+					local yp = iy < NY and grid[iz][iy + 1][ix] ~= 0
+					local zm = iz > 1 and grid[iz - 1][iy][ix] ~= 0
+					local zp = iz < NZ and grid[iz + 1][iy][ix] ~= 0
+					if xm and xp and ym and yp and zm and zp then
+						row[ix] = 0
+					end
+				end
+			end
+		end
+	end
+
+	-- emite as pecas: junta sequencias no eixo X (mantem aparencia de voxels)
+	local partCount = 0
+	local function emit(target, cat, shade, cx, cy, cz, len)
+		local base = CAT_COLOR[cat] or CAT_COLOR[3]
+		local f = 0.92 + shade * 0.028
+		local p = Instance.new("Part")
+		p.Name = "vox"
+		p.Anchored = true
+		p.CanCollide = false
+		p.CastShadow = false
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.Material = Enum.Material.SmoothPlastic
+		p.Size = Vector3.new(len - GAPV, VOX - GAPV, VOX - GAPV)
+		p.Color = Color3.new(
+			clamp(base[1] * f / 255, 0, 1),
+			clamp(base[2] * f / 255, 0, 1),
+			clamp(base[3] * f / 255, 0, 1))
+		p.CFrame = CFrame.new(SHARK_ORIGIN * Vector3.new(cx, cy, cz))
+		p.Parent = target
+		partCount = partCount + 1
+	end
+
+	for iz = 1, NZ do
+		local lz = Z0 + (iz - 1) * VOX
+		for iy = 1, NY do
+			local ly = Y0 + (iy - 1) * VOX
+			local row = grid[iz][iy]
+			local start, runId, runLower = nil, 0, false
+			for ix = 1, NX + 1 do
+				local v = (ix <= NX) and row[ix] or 0
+				local id, lower = 0, false
+				if v > 0 then
+					if v >= 1024 then lower = true; id = v - 1024 else id = v end
+				end
+				if v > 0 then
+					if start == nil then
+						start, runId, runLower = ix, id, lower
+					elseif id ~= runId or lower ~= runLower then
+						local n = ix - start
+						local cx = X0 + (start - 1) * VOX + (n - 1) * VOX * 0.5
+						emit(runLower and jaw or body, math.floor(runId / 8), runId % 8,
+							cx, ly, lz, n * VOX)
+						start, runId, runLower = ix, id, lower
+					end
+				elseif start ~= nil then
+					local n = ix - start
+					local cx = X0 + (start - 1) * VOX + (n - 1) * VOX * 0.5
+					emit(runLower and jaw or body, math.floor(runId / 8), runId % 8,
+						cx, ly, lz, n * VOX)
+					start = nil
+				end
+			end
+		end
+	end
+	grid = nil
+	world.voxelCount = partCount
+
+	-- ===== garganta escura + lingua =====
+	newPart({Name = "Throat", Size = Vector3.new(6.4, 4.4, 0.6),
+		CFrame = SHARK_ORIGIN * CFrame.new(0, -2.6, 4.7), Color = Color3.fromRGB(20, 7, 8),
+		Material = Enum.Material.SmoothPlastic, Parent = body, CanCollide = false, CastShadow = false})
+	ball(jaw, "Tongue", Vector3.new(3.8, 0.75, 6.4), SHARK_ORIGIN * CFrame.new(0, -3.05, -2.6),
+		Color3.fromRGB(122, 52, 62))
+
+	-- ===== olhos =====
+	for _, side in ipairs({-1, 1}) do
+		local ez, ey = -4.6, 0.7
+		local erx, ery, ecy = profileAt(ez)
+		local ex = erx * math.sqrt(math.max(0, 1 - ((ey - ecy) / ery) ^ 2)) - 0.1
+		local wp = SHARK_ORIGIN * Vector3.new(side * ex, ey, ez)
+		local eye = ball(body, "Eye", Vector3.new(1.15, 1.15, 1.15), CFrame.new(wp), Color3.fromRGB(6, 7, 9))
+		eye.Reflectance = 0.2
+		local glint = ball(body, "EyeGlint", Vector3.new(0.24, 0.24, 0.24),
+			CFrame.new(wp + Vector3.new(side * 0.36, 0.32, -0.3)), Color3.fromRGB(222, 232, 240), Enum.Material.Neon)
+		local el = Instance.new("PointLight")
+		el.Color = Color3.fromRGB(255, 190, 120)
+		el.Brightness = 0.35
+		el.Range = 6
+		el.Shadows = false
+		el.Parent = glint
+		table.insert(world.eyeLights, el)
+	end
+
+	-- ===== dobradica da mandibula =====
+	local hingeCF = SHARK_ORIGIN * CFrame.new(0, MOUTH_Y - 0.5, HINGE_Z - 0.3)
 	world.hingeCF = hingeCF
 	world.jawModel = jaw
+	jaw.WorldPivot = hingeCF
 
-	local function addTooth(name, cf, holderModel)
-		local p = newPart({Name = "Tooth_" .. name, Size = TOOTH_SIZE, CFrame = cf,
-			Color = TEETH, Parent = holderModel, CanCollide = false})
+	-- ===== dentes (diamantes brancos, interativos) =====
+	local TOOTH_BASE = Vector3.new(0.66, 1.22, 0.5)
+	local function addTooth(name, wcf, holder, size)
+		local p = newPart({Name = "Tooth_" .. name, Size = size, CFrame = wcf,
+			Color = Color3.fromRGB(242, 238, 224), Material = Enum.Material.SmoothPlastic,
+			Parent = holder, CanCollide = false})
+		p.Reflectance = 0.1
 		p:SetAttribute("IsTooth", true)
 		p:SetAttribute("ToothName", name)
 		world.toothParts[p] = true
-		world.toothInfo[name] = {part = p, baseCF = cf, baseSize = TOOTH_SIZE,
-			broken = false, deco = {}, decoRel = {}, holder = holderModel}
+		world.toothInfo[name] = {part = p, baseCF = wcf, baseSize = size, deco = {}, decoRel = {},
+			holder = holder}
 		return p
 	end
 
-	-- gengiva superior (bolinhas ao redor da arcada) + dentes U1..U10
-	local count = 10
-	for i = 1, count do
-		local x, z, ang = toothArc(i, count, 3.55, 3.0, 6.15)
-		ball(body, "UpperGum" .. i, Vector3.new(1.42, 1.15, 1.42),
-			CFrame.new(x * 0.96, 9.05, z + 0.42), GUM)
-		local upperCF = CFrame.new(x, 8.05, z) * CFrame.Angles(math.rad(7), math.rad((x / 6.15) * 16), math.rad(45))
-		addTooth("U" .. i, upperCF, teethFolder)
+	for i = 1, 10 do
+		local u = (i - 5.5) / 4.5
+		local lx = u * 3.55
+		local lz = -7.9 + 2.5 * (u * u)
+		local ly = MOUTH_Y - 0.34
+		local sc = 0.9 + 0.16 * math.abs(math.sin(i * 2.1))
+		local cf = SHARK_ORIGIN * CFrame.new(lx, ly, lz)
+			* CFrame.Angles(math.rad(4), math.rad(u * 20), math.rad(45))
+		addTooth("U" .. i, cf, teethFolder, TOOTH_BASE * sc)
+	end
+	for i = 1, 9 do
+		local u = (i - 5) / 4
+		local lx = u * 3.05
+		local lz = -5.9 + 2.1 * (u * u)
+		local ly = (MOUTH_Y - gapeAt(lz)) + 0.3
+		local sc = 0.86 + 0.14 * math.abs(math.sin(i * 1.7 + 1))
+		local cf = SHARK_ORIGIN * CFrame.new(lx, ly, lz)
+			* CFrame.Angles(math.rad(-4), math.rad(-u * 18), math.rad(45))
+		addTooth("L" .. i, cf, jaw, TOOTH_BASE * sc)
 	end
 
-	-- === mandibula inferior arredondada ===
-	ball(jaw, "JawHinge", Vector3.new(8.4, 4.8, 5.2), CFrame.new(0, 4.75, 9.9), SKIN_DARK)
-	zcyl(jaw, "JawTube", 17.6, 3.0, CFrame.new(0, 4.55, 4.3), SKIN_DARK)
-	ball(jaw, "Chin", Vector3.new(11.4, 4.2, 6.6), CFrame.new(0, 4.85, -3.4), SKIN)
-	ball(jaw, "JawBelly", Vector3.new(10.2, 2.1, 12.2), CFrame.new(0, 3.25, 4.5), BELLY)
-	ball(jaw, "Tongue", Vector3.new(8.8, 1.35, 8.4), CFrame.new(0, 5.9, 6.9), Color3.fromRGB(126, 50, 60))
-	for i = 1, count do
-		local xl, zl = toothArc(i, count, 4.15, 3.15, 5.85)
-		ball(jaw, "LowerGum" .. i, Vector3.new(1.38, 1.1, 1.38),
-			CFrame.new(xl * 0.96, 6.2, zl + 0.42), GUM_LIGHT)
-		local lowCF = CFrame.new(xl, 6.55, zl) * CFrame.Angles(math.rad(173), math.rad((-xl / 5.85) * 14), math.rad(45))
-		addTooth("L" .. i, lowCF, jaw)
-	end
-	jaw.WorldPivot = hingeCF
-
-	-- correntes arredondadas do teto ate o tubarao (esta no buildRoom tambem; aqui os ganchos)
 	return shark, teethFolder
 end
 
@@ -334,13 +619,13 @@ local function buildRoom(parent)
 	end
 
 	-- correntes do teto ate o tubarao + 2 correntes soltas com gancho
-	buildChain(root, "ChainA", Vector3.new(-4.4, 25.0, 7.0), Vector3.new(-4.4, 17.2, 7.0))
-	buildChain(root, "ChainB", Vector3.new(4.4, 25.0, 7.0), Vector3.new(4.4, 17.2, 7.0))
-	buildChain(root, "ChainC", Vector3.new(-4.4, 25.0, 16.5), Vector3.new(-4.4, 17.9, 16.5))
-	buildChain(root, "ChainD", Vector3.new(4.4, 25.0, 16.5), Vector3.new(4.4, 17.9, 16.5))
+	buildChain(root, "ChainA", Vector3.new(-3.6, 25.0, 13.0), Vector3.new(-3.6, 17.1, 13.0))
+	buildChain(root, "ChainB", Vector3.new(3.6, 25.0, 13.0), Vector3.new(3.6, 17.1, 13.0))
+	buildChain(root, "ChainC", Vector3.new(-2.6, 25.0, 19.0), Vector3.new(-2.6, 15.1, 19.0))
+	buildChain(root, "ChainD", Vector3.new(2.6, 25.0, 19.0), Vector3.new(2.6, 15.1, 19.0))
 	buildChain(root, "ChainLoose1", Vector3.new(-17.5, 25.0, -2.0), Vector3.new(-17.5, 20.4, -2.0))
 	buildChain(root, "ChainLoose2", Vector3.new(16.8, 25.0, 4.0), Vector3.new(16.8, 19.6, 4.0))
-	for _, p in ipairs({{-4.4, 16.8, 7.0}, {4.4, 16.8, 7.0}, {-4.4, 17.55, 16.5}, {4.4, 17.55, 16.5}}) do
+	for _, p in ipairs({{-3.6, 17.0, 13.0}, {3.6, 17.0, 13.0}, {-2.6, 15.0, 19.0}, {2.6, 15.0, 19.0}}) do
 		ball(root, "ChainCollar", Vector3.new(1.1, 0.7, 1.1), CFrame.new(p[1], p[2], p[3]), Color3.fromRGB(70, 70, 78), pipeMat)
 	end
 
@@ -364,16 +649,16 @@ local function buildRoom(parent)
 	end
 
 	-- luminaria cirurgica redonda sobre a boca (disco + anel de bolinhas + lente)
-	ball(root, "SurgMount", Vector3.new(1.6, 0.5, 1.6), CFrame.new(0, 24.95, 2.8), Color3.fromRGB(40, 40, 44), pipeMat)
-	vcyl(root, "SurgArm", 1.7, 0.2, Vector3.new(0, 24.1, 2.8), Color3.fromRGB(42, 42, 46), pipeMat)
-	ball(root, "SurgJoint", Vector3.new(0.85, 0.85, 0.85), CFrame.new(0, 23.3, 2.8), Color3.fromRGB(64, 64, 70), pipeMat)
-	vcyl(root, "SurgicalLamp", 0.7, 4.7, Vector3.new(0, 23.0, 2.8), Color3.fromRGB(52, 52, 56), pipeMat)
-	vcyl(root, "SurgRing", 0.32, 4.1, Vector3.new(0, 22.62, 2.8), Color3.fromRGB(86, 86, 92), pipeMat)
-	local lens = vcyl(root, "SurgicalLens", 0.2, 3.1, Vector3.new(0, 22.42, 2.8), Color3.fromRGB(255, 244, 222), Enum.Material.Neon)
+	ball(root, "SurgMount", Vector3.new(1.6, 0.5, 1.6), CFrame.new(0, 24.95, -1.8), Color3.fromRGB(40, 40, 44), pipeMat)
+	vcyl(root, "SurgArm", 1.7, 0.2, Vector3.new(0, 24.1, -1.8), Color3.fromRGB(42, 42, 46), pipeMat)
+	ball(root, "SurgJoint", Vector3.new(0.85, 0.85, 0.85), CFrame.new(0, 23.3, -1.8), Color3.fromRGB(64, 64, 70), pipeMat)
+	vcyl(root, "SurgicalLamp", 0.7, 4.7, Vector3.new(0, 23.0, -1.8), Color3.fromRGB(52, 52, 56), pipeMat)
+	vcyl(root, "SurgRing", 0.32, 4.1, Vector3.new(0, 22.62, -1.8), Color3.fromRGB(86, 86, 92), pipeMat)
+	local lens = vcyl(root, "SurgicalLens", 0.2, 3.1, Vector3.new(0, 22.42, -1.8), Color3.fromRGB(255, 244, 222), Enum.Material.Neon)
 	for i = 0, 5 do
 		local a = math.rad(i * 60)
 		ball(root, "SurgBulb" .. i, Vector3.new(0.5, 0.36, 0.5),
-			CFrame.new(math.cos(a) * 1.55, 22.4, 2.8 + math.sin(a) * 1.55), Color3.fromRGB(255, 250, 235), Enum.Material.Neon)
+			CFrame.new(math.cos(a) * 1.55, 22.4, -1.8 + math.sin(a) * 1.55), Color3.fromRGB(255, 250, 235), Enum.Material.Neon)
 	end
 	local spot = Instance.new("SpotLight")
 	spot.Angle = 86
@@ -386,7 +671,7 @@ local function buildRoom(parent)
 	table.insert(world.lights, {light = spot, base = 2.9, bar = lens, flicker = 0})
 
 	-- monitor cardiaco redondo (CRT) com ECG via SurfaceGui
-	local mcf = CFrame.lookAt(Vector3.new(-13.5, 6.2, -4.5), Vector3.new(0, 6.2, -10))
+	local mcf = CFrame.lookAt(Vector3.new(-13.5, 6.2, -4.5), Vector3.new(0, 6.4, -11.4))
 	ball(root, "MonitorBody", Vector3.new(4.9, 3.6, 1.5), mcf, Color3.fromRGB(30, 30, 34), Enum.Material.SmoothPlastic)
 	ball(root, "MonitorBack", Vector3.new(3.4, 2.6, 1.4), mcf * CFrame.new(0, 0, 0.85), Color3.fromRGB(24, 24, 28), Enum.Material.SmoothPlastic)
 	local screen = newPart({Name = "MonitorScreen", Size = Vector3.new(3.55, 2.25, 0.12),
@@ -503,18 +788,18 @@ local function buildRoom(parent)
 	end
 
 	-- plataforma redonda do dentista + spawn invisivel
-	vcyl(root, "Platform", 2.35, 10.4, Vector3.new(0, 1.12, -10.5), Color3.fromRGB(44, 44, 48), Enum.Material.DiamondPlate)
-	vcyl(root, "PlatformTrim", 0.16, 9.4, Vector3.new(0, 2.33, -10.5), Color3.fromRGB(64, 64, 70), pipeMat)
+	vcyl(root, "Platform", 2.35, 10.4, Vector3.new(0, 1.12, -11.4), Color3.fromRGB(44, 44, 48), Enum.Material.DiamondPlate)
+	vcyl(root, "PlatformTrim", 0.16, 9.4, Vector3.new(0, 2.33, -11.4), Color3.fromRGB(64, 64, 70), pipeMat)
 	for i = 0, 15 do
 		local a = math.rad(i * 22.5)
 		ball(root, "PlatformStrip" .. i, Vector3.new(0.34, 0.14, 0.34),
-			CFrame.new(math.cos(a) * 4.95, 2.3, -10.5 + math.sin(a) * 4.95),
+			CFrame.new(math.cos(a) * 4.95, 2.3, -11.4 + math.sin(a) * 4.95),
 			(i % 2 == 0) and Color3.fromRGB(190, 160, 40) or Color3.fromRGB(26, 26, 28))
 	end
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "OperatorSpawn"
 	spawn.Size = Vector3.new(6, 0.4, 5)
-	spawn.CFrame = CFrame.new(0, 2.45, -10.5)
+	spawn.CFrame = CFrame.new(0, 2.45, -11.4)
 	spawn.Transparency = 1
 	spawn.CanCollide = false
 	spawn.Neutral = true
@@ -1093,7 +1378,7 @@ local function placePlayer(plr)
 		hum.AutoRotate = false
 	end
 	hrp.Anchored = false
-	char:PivotTo(CFrame.lookAt(Vector3.new(0, 5.45, -10.5), Vector3.new(0, 7.3, 3)))
+	char:PivotTo(CFrame.lookAt(Vector3.new(0, 5.5, -11.4), Vector3.new(0, 8.4, -3.5)))
 	hrp.Anchored = true
 	hrp.CanCollide = false
 	hrp.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
@@ -1227,113 +1512,18 @@ state = {
 }
 
 local lastFrame = os.clock()
-local bodyPivotBase = world.bodyPivot
-local hingeBase = world.hingeCF
 
 RunService.Heartbeat:Connect(function()
 	local now = os.clock()
 	local dt = math.min(0.05, now - lastFrame)
 	lastFrame = now
 	local s = state
+
 	local t = now
 
 	local stressN = clamp((s.stress or 0) / 100, 0, 1)
-	local alive = (s.phase == "playing") or (s.phase == "reward")
 	local thr = s.thrash or 0
 	if thr > 0 then s.thrash = math.max(0, thr - dt * 0.85) end
-
-	-- ===== corpo do tubarao: respiracao, balanco e tremor =====
-	local breatheSpeed = 0.85 + stressN * 1.5
-	local bodyDelta = CFrame.new()
-	if world.bodyModel and bodyPivotBase then
-		local bobY = math.sin(t * breatheSpeed) * (0.14 + 0.16 * stressN)
-		local pitch = math.sin(t * breatheSpeed - 0.6) * math.rad(0.5 + 0.35 * stressN)
-		local roll = math.sin(t * 0.42) * math.rad(0.35)
-		local yaw = math.sin(t * 0.31 + 1.2) * math.rad(0.4)
-		if not alive then
-			bobY = math.sin(t * 0.6) * 0.08
-		end
-		if thr > 0 then
-			pitch = pitch + thr * math.sin(t * 43) * math.rad(1.5)
-			roll = roll + thr * math.sin(t * 37 + 0.7) * math.rad(1.1)
-			yaw = yaw + thr * math.sin(t * 47 + 2.1) * math.rad(0.9)
-		end
-		local bodyCF = bodyPivotBase * CFrame.new(math.sin(t * 0.5) * 0.07, bobY, 0)
-			* CFrame.Angles(pitch, yaw, roll)
-		world.bodyModel:PivotTo(bodyCF)
-		bodyDelta = bodyCF * bodyPivotBase:Inverse()
-	end
-
-	-- ===== mandibula: fecha rapido na mordida, abre devagar; respira junto =====
-	local target = s.jawTarget or 0
-	local cur = s.jawClose or 0
-	local spd = (target > cur) and 8 or 2.4
-	cur = cur + clamp(target - cur, -spd * dt, spd * dt)
-	s.jawClose = cur
-
-	local closeAngle = math.rad(14) * cur
-	local breathOpen = 0
-	if alive then
-		breathOpen = 0.012 + 0.025 * (0.5 + 0.5 * math.sin(t * breatheSpeed - 0.8)) * (0.5 + stressN * 1.3)
-	end
-	local idle = math.rad(0.5) * math.sin(t * 1.4) + breathOpen + math.rad(0.5) * stressN * math.sin(t * 6.7)
-	local shakeAngle = thr * math.sin(t * 37) * math.rad(2.8)
-	local shakeRoll = thr * math.sin(t * 31 + 1.3) * math.rad(1.4)
-	local jawDelta = CFrame.new()
-	if world.jawModel and hingeBase then
-		local jawCF = hingeBase * CFrame.Angles(closeAngle + shakeAngle + idle, 0, shakeRoll)
-		world.jawModel:PivotTo(jawCF)
-		jawDelta = jawCF * hingeBase:Inverse()
-	end
-
-	-- ===== dente sendo tratado: treme, vibra, balanca =====
-	local tr = s.treating
-	if tr and tr.tooth then
-		local info = world.toothInfo[tr.tooth]
-		if info then
-			local isJaw = (info.holder == world.jawModel)
-			local base = (isJaw and jawDelta or bodyDelta) * info.baseCF
-			local speed, amp, twist
-			if tr.kind == "examine" then
-				speed, amp, twist = 8, 0.03, 0.05
-			elseif tr.tool == "drill" then
-				speed, amp, twist = 47, 0.035, 0.9
-			elseif tr.tool == "saw" then
-				speed, amp, twist = 33, 0.07, 1.1
-			elseif tr.tool == "pliers" then
-				speed, amp, twist = 21, 0.06, 0.8
-			else
-				speed, amp, twist = 13, 0.025, 0.5
-			end
-			local scale = 0.35 + 0.65 * clamp(tr.progress or 0.15, 0, 1)
-			local a = math.sin(t * speed) * amp * scale
-			local b = math.cos(t * speed * 1.37 + 0.4) * amp * scale
-			local wob = base * CFrame.new(a * 0.3, b * 0.22, 0)
-				* CFrame.Angles(a * twist, b * twist * 0.9, a * twist * 0.7)
-			info.part.CFrame = wob
-			for i, d in ipairs(info.deco) do
-				local rel = info.decoRel[i]
-				if d and d.Parent and rel then
-					d.CFrame = wob * rel
-				end
-			end
-		end
-	end
-
-	-- ===== "pop" do dente tratado =====
-	for _, name in ipairs(TEETH_NAMES) do
-		local info = world.toothInfo[name]
-		if info and info.popAt then
-			local el = t - info.popAt
-			if el >= 0.32 then
-				info.popAt = nil
-				if not (tr and tr.tooth == name) then info.part.Size = info.baseSize end
-			elseif not (tr and tr.tooth == name) then
-				local f = 1 + 0.2 * math.sin((el / 0.32) * math.pi)
-				info.part.Size = info.baseSize * f
-			end
-		end
-	end
 
 	-- ===== olhos: esquentam conforme o estresse =====
 	for _, el in ipairs(world.eyeLights) do
