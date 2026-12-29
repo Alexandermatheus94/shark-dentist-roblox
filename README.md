@@ -4,13 +4,18 @@ Recriação em Roblox do jogo **Shark Dentist** (Alice Games, Steam): horror rog
 
 Tudo em Luau puro, sem assets externos: o mundo (clínica + tubarão + dentes), o HUD e as regras são gerados pelo código.
 
-## Novidades da v3
-- **Tubarao voxel (pixel 3D)**: o tubarao e um grande modelo 3D formado por milhares de voxels (blocos de 0,8 studs) com silhueta de tubarao branco de verdade: focinho, barbatana dorsal, peitorais, pelvicas, cauda em dois lobos, guelras, barriga clara, boca aberta com gengiva, lingua e dentes. Cada voxel tem variacao de tom (parece pixel art 3D).
-- **Boca viva**: mandibula inferior animada abre e fecha respirando, abre mais com estresse, treme nas crises e morde fechando quando voce morre; dentes vibram durante o tratamento, dao um estalo ("pop") ao concluir e as particulas acompanham.
-- **Ferramentas com luva cirurgica**: mao de luva azul e manga de avental segurando cada instrumento em primeira pessoa, com luz propria.
-- **Icones 3D na hotbar**: cada slot mostra o proprio instrumento em 3D girando devagar (ViewportFrame) em vez de icone chapado.
-- **HUD realista**: painel clinico escuro com gradientes, fontes SourceSans/Code, barras finas arredondadas, anel de mira e botoes com contorno.
-- **Cenario ajustado**: plataforma, luminaria cirurgica sobre a boca, lampadas, monitor CRT, correntes e tubulacoes em volta do novo tubarao.
+## Novidades da v3.1
+- **Tubarao voxel mais fino**: voxels de 0,6 studs (~5,3 mil pecas), agora cobrindo as nadadeiras peitorais inteiras (grade larga |x| ate 14,4). Mais tons, faixas de sombra, narinas, orbitas escuras ao redor dos olhos, guelras, carne interna da boca visivel na abertura e lingua.
+- **Cada objeto com detalhe de verdade** (varios solidos por item):
+  - **Luminaria cirurgica articulada** com chapa e parafusos no teto, 2 bracos com juntas, carcaca em camadas, refletor, 8 poderes de luz com bulbo, lente, alca esteril, botao lateral e cabo.
+  - **Monitor cardiaco CRT** com gabinete traseiro e grade de ventilacao, moldura em 4 barras + cantos, tela com vidro, painel de 5 knobs + 3 botoes + LED, pedestal com colar, estrela de 5 pes e rodinhas, cabos soltos.
+  - **Carrinho de instrumentos** inox com 3 bandejas, bordas, 2 gavetas com puxadores, 4 rodizios (chapa, garfo, roda, cubo), barra de empurrar, cuba rim, bisturi, tesoura com argolas, seringa, frascos com rotulo/tampa e caixas.
+  - **Suporte de soro** com base estrela, rodinhas, haste telescopica com clamp, ganchos, bolsa translucida com liquido/rotulo/cruz, camara de gotejamento, roller clamp e equipo em curva.
+  - **Correntes** com chapa de teto, 4 parafusos, olhal, elos alternados e gancho em duas pecas; coleiras com anel e parafusos.
+  - **Plataforma** com base, coluna, aro, tampo DiamondPlate, 24 parafusos, faixa de alerta e guarda-corpo com postes e travessas.
+  - **Sala**: vigas I no teto, eletrocalha com 3 feixes de cabos e suportes, dutos com abracadeiras, juntas de parede, rodapes, paineis enferrujados, porta de aco com roda valvula e faixas, armario, relogio, extintor, 2 cilindros de O2 com valvula/manometro/cinta, caixas, tambor, bau infectante e papeis.
+- **Ferramentas 3D mais ricas** na mao e nos icones da hotbar: seringa com graduacao/embolo/agulha; espelho com cabo recartilhado e aro/vidro/brilho; broca com corpo segmentado, mangueira, gatilho, LEDs e ponta; alicate com empunhaduras, molas e pontas serrilhadas; serra com motor, caixa de engrenagem, guarda com rebites, bico de irrigacao e disco com 16 dentes.
+- **Ja da v3**: boca viva (mandibula respira, abre com estresse, treme nas crises, morde ao morrer), luva cirurgica segurando a ferramenta, HUD clinico com fontes SourceSans/Code, estalo nos dentes e icones 3D girando.
 
 ## Arquivos
 
@@ -21,7 +26,7 @@ Tudo em Luau puro, sem assets externos: o mundo (clínica + tubarão + dentes), 
 | `SharkClient.lua` | `StarterPlayer/StarterPlayerScripts/SharkClient` | HUD, mira, raycast dos dentes, telas de morte/melhoria, input PC e mobile |
 
 ## Jeito mais rápido — abrir o place pronto (.rbxlx)
-1. Baixe `SharkDentist.rbxlx` (release v3.0).
+1. Baixe `SharkDentist.rbxlx` (release v3.1).
 2. Abra o **Roblox Studio** → **File → Open from File...** → escolha `SharkDentist.rbxlx`.
 3. Aperte **F5 (Play)**. O mundo inteiro (clínica, tubarão, HUD) é montado na hora pelo `SharkServer`/`SharkClient` que já vêm dentro do place.
 4. Para jogar no celular: **File → Publish to Roblox** (cria o jogo na sua conta) e abra pelo app do Roblox.
