@@ -344,7 +344,7 @@ local function aimTooth()
 	local ray = cam:ViewportPointToRay(vp.X * 0.5, vp.Y * 0.5)
 	local res = Workspace:Raycast(ray.Origin, ray.Direction * 50, rayParams)
 	if res and res.Instance then
-		return res.Instance:GetAttribute("ToothName"), res.Instance
+		return res.Instance:GetAttribute("ToothName"), res.Instance, res.Position
 	end
 	return nil
 end
@@ -813,3 +813,327 @@ task.spawn(function()
 		pcall(collectTeeth)
 	end
 end)
+-- ============================================================
+-- VIEWMODEL: equipamento na mao (1a pessoa) + animacoes
+-- ============================================================
+do
+	local camFolder = Instance.new("Folder")
+	camFolder.Name = "SharkViewModel"
+	camFolder.Parent = Workspace
+
+	local RY = CFrame.Angles(0, math.rad(90), 0) -- cilindro apontando para Z
+	local RZ = CFrame.Angles(0, 0, math.rad(90)) -- cilindro em pe (Y)
+
+	local rigs = {}
+	local function newRig(id, offset, kind)
+		local rig = {
+			id = id, offset = offset, kind = kind, parts = {}, visible = false,
+			useT = 0, spin = 0, spinSpeed = 0, pinch = 0, slide = 0,
+			headTilt = 0, headYaw = 0, swayX = 0, swayY = 0,
+			pulse = 0, pivot = nil, main = nil,
+		}
+		function rig.add(group, shape, size, cfBase, color, material, transparency)
+			local p = Instance.new("Part")
+			p.Name = "vm_" .. id
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.CastShadow = false
+			p.TopSurface = Enum.SurfaceType.Smooth
+			p.BottomSurface = Enum.SurfaceType.Smooth
+			p.Size = size
+			p.Color = color
+			p.Material = material or Enum.Material.SmoothPlastic
+			p.Transparency = transparency or 0
+			if shape then p.Shape = shape end
+			p.CFrame = cfBase
+			table.insert(rig.parts, {p = p, group = group, cf = cfBase})
+			if not rig.main then
+				rig.main = p
+				local pl = Instance.new("PointLight")
+				pl.Range = 2.8
+				pl.Brightness = 0.55
+				pl.Color = Color3.fromRGB(255, 236, 208)
+				pl.Shadows = false
+				pl.Parent = p
+			end
+			return p
+		end
+		rigs[id] = rig
+		return rig
+	end
+
+	-- ============ SERINGA ============
+	local syringe = newRig("syringe",
+		CFrame.new(0.56, -0.36, -1.0) * CFrame.Angles(math.rad(4), math.rad(16), math.rad(-8)), "syringe")
+	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.62, 0.17, 0.17), CFrame.new(0, 0, -0.18) * RY,
+		Color3.fromRGB(215, 238, 248), Enum.Material.SmoothPlastic, 0.18)
+	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.34, 0.105, 0.105), CFrame.new(0, 0, -0.26) * RY,
+		Color3.fromRGB(110, 220, 255), Enum.Material.Neon, 0.1)
+	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.045, 0.34, 0.34), CFrame.new(0, 0, 0.10) * RY,
+		Color3.fromRGB(225, 242, 250))
+	syringe.add("plunger", Enum.PartType.Cylinder, Vector3.new(0.44, 0.055, 0.055), CFrame.new(0, 0, 0.20) * RY,
+		Color3.fromRGB(238, 242, 246))
+	syringe.add("plunger", Enum.PartType.Cylinder, Vector3.new(0.06, 0.27, 0.27), CFrame.new(0, 0, 0.43) * RY,
+		Color3.fromRGB(150, 220, 240))
+	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.12, 0.13, 0.13), CFrame.new(0, 0, -0.55) * RY,
+		Color3.fromRGB(90, 190, 225))
+	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.46, 0.026, 0.026), CFrame.new(0, 0, -0.83) * RY,
+		Color3.fromRGB(222, 226, 232), Enum.Material.Metal)
+
+	-- ============ ESPELHO ============
+	local mirror = newRig("mirror",
+		CFrame.new(0.56, -0.40, -1.0) * CFrame.Angles(math.rad(4), math.rad(18), math.rad(-4)), "mirror")
+	mirror.pivot = Vector3.new(0, 0, -0.46)
+	mirror.add("body", Enum.PartType.Cylinder, Vector3.new(0.52, 0.10, 0.10), CFrame.new(0, 0, 0.06) * RY,
+		Color3.fromRGB(40, 62, 72))
+	for i = 0, 1 do
+		mirror.add("body", Enum.PartType.Cylinder, Vector3.new(0.07, 0.13, 0.13), CFrame.new(0, 0, -0.02 + i * 0.18) * RY,
+			Color3.fromRGB(22, 24, 28), Enum.Material.SmoothPlastic)
+	end
+	mirror.add("body", Enum.PartType.Cylinder, Vector3.new(0.30, 0.048, 0.048), CFrame.new(0, 0, -0.31) * RY,
+		Color3.fromRGB(160, 168, 176), Enum.Material.Metal)
+	local discCF = CFrame.new(0, 0, -0.50) * CFrame.Angles(math.rad(-18), math.rad(-32), 0)
+	mirror.add("head", Enum.PartType.Cylinder, Vector3.new(0.06, 0.46, 0.46), discCF * RY,
+		Color3.fromRGB(160, 170, 180), Enum.Material.Metal)
+	mirror.add("head", Enum.PartType.Cylinder, Vector3.new(0.02, 0.37, 0.37), discCF * CFrame.new(-0.038, 0, 0) * RY,
+		Color3.fromRGB(190, 232, 255), Enum.Material.Neon, 0.15)
+	mirror.add("head", Enum.PartType.Ball, Vector3.new(0.09, 0.09, 0.09), discCF * CFrame.new(-0.06, 0.1, 0.1),
+		Color3.fromRGB(255, 255, 255), Enum.Material.Neon)
+
+	-- ============ BROCA ============
+	local drill = newRig("drill",
+		CFrame.new(0.54, -0.44, -1.02) * CFrame.Angles(math.rad(8), math.rad(12), math.rad(-10)), "drill")
+	drill.add("body", Enum.PartType.Cylinder, Vector3.new(0.64, 0.27, 0.27), CFrame.new(0, 0, 0.04) * RY,
+		Color3.fromRGB(236, 150, 52))
+	drill.add("body", Enum.PartType.Ball, Vector3.new(0.32, 0.32, 0.32), CFrame.new(0, 0, 0.40),
+		Color3.fromRGB(50, 52, 58))
+	drill.add("body", Enum.PartType.Cylinder, Vector3.new(0.10, 0.29, 0.29), CFrame.new(0, 0, -0.30) * RY,
+		Color3.fromRGB(60, 62, 68), Enum.Material.Metal)
+	drill.add("body", Enum.PartType.Cylinder, Vector3.new(0.18, 0.16, 0.16), CFrame.new(0, 0, -0.43) * RY,
+		Color3.fromRGB(170, 176, 184), Enum.Material.Metal)
+	drill.add("body", Enum.PartType.Ball, Vector3.new(0.17, 0.17, 0.17), CFrame.new(0, 0, -0.40),
+		Color3.fromRGB(92, 96, 104), Enum.Material.Metal)
+	drill.add("body", Enum.PartType.Cylinder, Vector3.new(0.42, 0.15, 0.15),
+		CFrame.new(0, -0.25, 0.20) * CFrame.Angles(math.rad(16), 0, 0) * RZ, Color3.fromRGB(42, 44, 50))
+	drill.add("body", Enum.PartType.Ball, Vector3.new(0.11, 0.11, 0.11), CFrame.new(0, -0.13, 0.05),
+		Color3.fromRGB(200, 60, 48), Enum.Material.Neon)
+	drill.add("body", Enum.PartType.Ball, Vector3.new(0.08, 0.08, 0.08), CFrame.new(0, 0.15, 0.02),
+		Color3.fromRGB(110, 235, 255), Enum.Material.Neon)
+	drill.add("spin", Enum.PartType.Cylinder, Vector3.new(0.54, 0.045, 0.045), CFrame.new(0, 0, -0.82) * RY,
+		Color3.fromRGB(214, 220, 226), Enum.Material.Metal)
+	for i = 0, 1 do
+		drill.add("spin", Enum.PartType.Cylinder, Vector3.new(0.05, 0.072, 0.072), CFrame.new(0, 0, -0.66 - i * 0.18) * RY,
+			Color3.fromRGB(96, 100, 108), Enum.Material.Metal)
+	end
+
+	-- ============ ALICATE ============
+	local pliers = newRig("pliers",
+		CFrame.new(0.54, -0.42, -1.02) * CFrame.Angles(math.rad(6), math.rad(14), math.rad(-6)), "pliers")
+	pliers.pivot = Vector3.new(0, 0, -0.28)
+	pliers.add("body", Enum.PartType.Ball, Vector3.new(0.17, 0.17, 0.17), CFrame.new(0, 0, -0.28),
+		Color3.fromRGB(86, 90, 98), Enum.Material.Metal)
+	for _, side in ipairs({-1, 1}) do
+		local grp = (side < 0) and "halfL" or "halfR"
+		pliers.add(grp, Enum.PartType.Cylinder, Vector3.new(0.58, 0.12, 0.12),
+			CFrame.new(side * 0.085, 0, 0.10) * CFrame.Angles(0, math.rad(-side * 8), 0) * RY,
+			Color3.fromRGB(70, 122, 152))
+		pliers.add(grp, Enum.PartType.Cylinder, Vector3.new(0.30, 0.145, 0.145),
+			CFrame.new(side * 0.11, 0, 0.24) * CFrame.Angles(0, math.rad(-side * 8), 0) * RY,
+			Color3.fromRGB(28, 30, 36))
+		pliers.add(grp, Enum.PartType.Cylinder, Vector3.new(0.40, 0.095, 0.095),
+			CFrame.new(side * 0.04, 0, -0.46) * CFrame.Angles(0, math.rad(side * 5), 0) * RY,
+			Color3.fromRGB(196, 202, 210), Enum.Material.Metal)
+		pliers.add(grp, Enum.PartType.Ball, Vector3.new(0.1, 0.1, 0.1),
+			CFrame.new(side * 0.016, 0, -0.66), Color3.fromRGB(206, 212, 220), Enum.Material.Metal)
+	end
+
+	-- ============ SERRA ============
+	local saw = newRig("saw",
+		CFrame.new(0.58, -0.42, -1.05) * CFrame.Angles(math.rad(6), math.rad(16), math.rad(-8)), "saw")
+	saw.pivot = Vector3.new(0, 0, -0.50)
+	saw.add("body", Enum.PartType.Cylinder, Vector3.new(0.44, 0.30, 0.30), CFrame.new(0, 0, 0.18) * RY,
+		Color3.fromRGB(70, 72, 78))
+	saw.add("body", Enum.PartType.Cylinder, Vector3.new(0.36, 0.15, 0.15),
+		CFrame.new(0, -0.22, 0.26) * CFrame.Angles(math.rad(12), 0, 0) * RZ, Color3.fromRGB(28, 30, 36))
+	saw.add("body", Enum.PartType.Ball, Vector3.new(0.1, 0.1, 0.1), CFrame.new(0, -0.07, 0.08),
+		Color3.fromRGB(230, 170, 40), Enum.Material.Neon)
+	saw.add("body", Enum.PartType.Ball, Vector3.new(0.08, 0.08, 0.08), CFrame.new(0, 0.12, 0.2),
+		Color3.fromRGB(255, 120, 90), Enum.Material.Neon)
+	saw.add("body", Enum.PartType.Cylinder, Vector3.new(0.20, 0.18, 0.18), CFrame.new(0, 0, -0.05) * RY,
+		Color3.fromRGB(150, 156, 164), Enum.Material.Metal)
+	-- guarda superior arredondada
+	saw.add("body", Enum.PartType.Ball, Vector3.new(0.74, 0.24, 0.22), CFrame.new(0, 0.30, -0.50),
+		Color3.fromRGB(236, 150, 52))
+	saw.add("body", Enum.PartType.Cylinder, Vector3.new(0.18, 0.14, 0.14),
+		CFrame.new(0, 0.38, -0.22) * CFrame.Angles(math.rad(80), 0, 0) * RZ, Color3.fromRGB(32, 34, 40))
+	-- lamina + dentes (grupo que gira)
+	saw.add("spin", Enum.PartType.Cylinder, Vector3.new(0.05, 0.66, 0.66), CFrame.new(0, 0, -0.50) * RY,
+		Color3.fromRGB(194, 200, 208), Enum.Material.Metal)
+	saw.add("spin", Enum.PartType.Ball, Vector3.new(0.17, 0.17, 0.17), CFrame.new(0, 0, -0.50),
+		Color3.fromRGB(96, 100, 108), Enum.Material.Metal)
+	for i = 0, 9 do
+		local a = math.rad(i * 36)
+		saw.add("spin", Enum.PartType.Ball, Vector3.new(0.13, 0.13, 0.075),
+			CFrame.new(math.cos(a) * 0.36, math.sin(a) * 0.36, -0.50) * CFrame.Angles(0, 0, a),
+			Color3.fromRGB(214, 220, 228), Enum.Material.Metal)
+	end
+
+	local function setRigVisible(rig, vis)
+		if rig.visible == vis then return end
+		rig.visible = vis
+		for _, e in ipairs(rig.parts) do
+			e.p.Parent = vis and camFolder or nil
+		end
+	end
+
+	-- ============ PARTICULAS DE TRATAMENTO ============
+	local fxPart = Instance.new("Part")
+	fxPart.Name = "SharkFx"
+	fxPart.Anchored = true
+	fxPart.CanCollide = false
+	fxPart.CanQuery = false
+	fxPart.CanTouch = false
+	fxPart.CastShadow = false
+	fxPart.Transparency = 1
+	fxPart.Size = Vector3.new(0.12, 0.12, 0.12)
+	fxPart.Parent = camFolder
+	local fx = Instance.new("ParticleEmitter")
+	fx.Enabled = false
+	fx.Rate = 46
+	fx.Lifetime = NumberRange.new(0.16, 0.38)
+	fx.Speed = NumberRange.new(1.4, 4.4)
+	fx.SpreadAngle = Vector2.new(55, 55)
+	fx.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.14), NumberSequenceKeypoint.new(1, 0) })
+	fx.Color = ColorSequence.new(Color3.fromRGB(255, 220, 140))
+	fx.LightEmission = 0.85
+	fx.Acceleration = Vector3.new(0, -5, 0)
+	fx.Rotation = NumberRange.new(0, 360)
+	fx.RotSpeed = NumberRange.new(-200, 200)
+	fx.Parent = fxPart
+
+	local lastFixedCount = 0
+	local lastAnes = 0
+	local snapPulse = 0
+
+	RunService:BindToRenderStep("SharkViewmodel", Enum.RenderPriority.Camera.Value + 2, function(dt)
+		local cam = Workspace.CurrentCamera
+		if not cam then return end
+		local now = os.clock()
+		local s = state
+		local playing = s ~= nil and s.phase == "playing"
+		local treating = playing and s.treating ~= nil
+		local using = playing and (holding or treating)
+		local activeTool = selectedTool
+
+		-- pulso de "encaixe" quando um dente e concluido ou uma dose e aplicada
+		if s then
+			if (s.fixed or 0) > lastFixedCount then snapPulse = 1 end
+			lastFixedCount = s.fixed or 0
+			if (s.anesthesia or 0) > lastAnes + 8 then snapPulse = 1 end
+			lastAnes = s.anesthesia or 0
+		end
+		snapPulse = math.max(0, snapPulse - dt * 3.2)
+
+		local md = UserInputService:GetMouseDelta()
+		for _, rig in pairs(rigs) do
+			rig.swayX = lerp(rig.swayX, clamp(-md.X * 0.0035, -0.07, 0.07), math.min(1, dt * 9))
+			rig.swayY = lerp(rig.swayY, clamp(-md.Y * 0.0035, -0.07, 0.07), math.min(1, dt * 9))
+		end
+
+		for _, rig in pairs(rigs) do
+			local active = (rig.id == activeTool) and (s == nil or s.phase ~= "dead")
+			setRigVisible(rig, active)
+			if active then
+				rig.useT = lerp(rig.useT, using and 1 or 0, math.min(1, dt * 8))
+				local t = now
+				local blend = rig.useT
+				local base = cam.CFrame * rig.offset
+					* CFrame.new(
+						rig.swayX + math.sin(t * 1.55 + 0.6) * 0.008,
+						rig.swayY + math.sin(t * 2.1) * 0.010,
+						0)
+					* CFrame.Angles(rig.swayY * 0.8, -rig.swayX * 0.8, rig.swayX * 0.4)
+
+				if rig.kind == "syringe" then
+					rig.slide = lerp(rig.slide, -0.02 - blend * 0.05 - snapPulse * 0.15, math.min(1, dt * 14))
+					base = base * CFrame.new(0, -0.015 * blend, -0.07 * blend + snapPulse * 0.03)
+						* CFrame.Angles(0.03 * blend, 0, 0)
+				elseif rig.kind == "mirror" then
+					rig.headTilt = math.sin(t * 2.3) * 0.08 * blend
+					rig.headYaw = math.sin(t * 1.7) * (0.10 + 0.35 * blend)
+					base = base * CFrame.new(0, 0.015 * blend, -0.03 * blend)
+						* CFrame.Angles(math.sin(t * 1.9) * 0.05 * blend, math.sin(t * 1.3) * 0.10 * blend, 0)
+				elseif rig.kind == "drill" then
+					rig.spinSpeed = lerp(rig.spinSpeed, 4 + 42 * blend, math.min(1, dt * 7))
+					rig.spin = rig.spin + dt * rig.spinSpeed
+					local sh = 0.003 + 0.007 * blend
+					base = base * CFrame.new(math.sin(t * 97) * sh, math.sin(t * 83 + 1) * sh, -0.05 * blend)
+						* CFrame.Angles(math.sin(t * 91) * 0.012 * blend, math.sin(t * 77) * 0.010 * blend, math.sin(t * 89) * 0.015 * blend)
+				elseif rig.kind == "pliers" then
+					rig.pinch = (0.06 + 0.24 * blend * (0.5 + 0.5 * math.sin(t * 9.5))) + snapPulse * 0.22
+					base = base * CFrame.new(0, 0, -0.04 * blend + snapPulse * 0.04)
+						* CFrame.Angles(0.02 * math.sin(t * 2.2), 0, 0)
+				elseif rig.kind == "saw" then
+					rig.spinSpeed = lerp(rig.spinSpeed, 2 + 30 * blend, math.min(1, dt * 6))
+					rig.spin = rig.spin + dt * rig.spinSpeed
+					local sh = 0.002 + 0.009 * blend
+					base = base * CFrame.new(math.sin(t * 71) * sh, math.sin(t * 67 + 1) * sh, -0.04 * blend)
+						* CFrame.Angles(math.sin(t * 63) * 0.012 * blend, math.sin(t * 59) * 0.010 * blend, math.sin(t * 79) * 0.016 * blend)
+				end
+
+				for _, e in ipairs(rig.parts) do
+					local cf = e.cf
+					if rig.kind == "syringe" and e.group == "plunger" then
+						cf = CFrame.new(0, 0, rig.slide) * cf
+					elseif rig.kind == "mirror" and e.group == "head" then
+						local p = rig.pivot or Vector3.new(0, 0, -0.46)
+						cf = CFrame.new(p) * CFrame.Angles(rig.headTilt or 0, rig.headYaw or 0, 0) * CFrame.new(-p) * cf
+					elseif rig.kind == "drill" and e.group == "spin" then
+						cf = CFrame.Angles(0, 0, rig.spin) * cf
+					elseif rig.kind == "saw" and e.group == "spin" then
+						local p = rig.pivot or Vector3.new(0, 0, -0.50)
+						cf = CFrame.new(p) * CFrame.Angles(0, 0, rig.spin) * CFrame.new(-p) * cf
+					elseif rig.kind == "pliers" and (e.group == "halfL" or e.group == "halfR") then
+						local p = rig.pivot or Vector3.new(0, 0, -0.28)
+						local sgn = (e.group == "halfL") and -1 or 1
+						cf = CFrame.new(p) * CFrame.Angles(0, sgn * (rig.pinch or 0), 0) * CFrame.new(-p) * cf
+					end
+					e.p.CFrame = base * cf
+				end
+			end
+		end
+
+		-- faiscas / brilho no dente sendo tratado
+		if treating and s and s.treating and s.treating.tooth then
+			local tname, tpart, tpos = aimTooth()
+			if tname and tpos then
+				fxPart.CFrame = CFrame.new(tpos)
+				local tool = s.treating.tool or activeTool
+				if tool == "drill" or tool == "saw" then
+					fx.Color = ColorSequence.new(Color3.fromRGB(255, 190, 90))
+					fx.Speed = NumberRange.new(2.0, 5.5)
+					fx.Rate = 58
+				elseif tool == "mirror" then
+					fx.Color = ColorSequence.new(Color3.fromRGB(170, 220, 255))
+					fx.Speed = NumberRange.new(0.6, 1.8)
+					fx.Rate = 18
+				elseif tool == "syringe" then
+					fx.Color = ColorSequence.new(Color3.fromRGB(170, 255, 130))
+					fx.Speed = NumberRange.new(0.8, 2.2)
+					fx.Rate = 26
+				else
+					fx.Color = ColorSequence.new(Color3.fromRGB(240, 240, 255))
+					fx.Speed = NumberRange.new(1.2, 3.0)
+					fx.Rate = 34
+				end
+				fx.Enabled = true
+			else
+				fx.Enabled = false
+			end
+		else
+			fx.Enabled = false
+		end
+	end)
+end
