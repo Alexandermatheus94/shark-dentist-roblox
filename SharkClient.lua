@@ -326,6 +326,7 @@ local retryBtn = mk("TextButton", {
 }, dead)
 mk("UICorner", {CornerRadius = UDim.new(0, 12)}, retryBtn)
 mk("UIStroke", {Thickness = 2, Color = Color3.fromRGB(255, 100, 90), Transparency = 0.3}, retryBtn)
+
 -- ============================================================
 -- CÂMERA / PERSONAGEM
 -- ============================================================
@@ -864,6 +865,7 @@ task.spawn(function()
 		end
 	end
 end)
+
 -- ============================================================
 -- VIEWMODEL: equipamento na mao (1a pessoa) + animacoes
 -- ============================================================
@@ -918,116 +920,231 @@ do
 	-- ============ SERINGA ============
 	local syringe = newRig("syringe",
 		CFrame.new(0.56, -0.36, -1.0) * CFrame.Angles(math.rad(4), math.rad(16), math.rad(-8)), "syringe")
-	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.62, 0.17, 0.17), CFrame.new(0, 0, -0.18) * RY,
-		Color3.fromRGB(215, 238, 248), Enum.Material.SmoothPlastic, 0.18)
-	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.34, 0.105, 0.105), CFrame.new(0, 0, -0.26) * RY,
-		Color3.fromRGB(110, 220, 255), Enum.Material.Neon, 0.1)
-	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.045, 0.34, 0.34), CFrame.new(0, 0, 0.10) * RY,
-		Color3.fromRGB(225, 242, 250))
-	syringe.add("plunger", Enum.PartType.Cylinder, Vector3.new(0.44, 0.055, 0.055), CFrame.new(0, 0, 0.20) * RY,
-		Color3.fromRGB(238, 242, 246))
-	syringe.add("plunger", Enum.PartType.Cylinder, Vector3.new(0.06, 0.27, 0.27), CFrame.new(0, 0, 0.43) * RY,
+	-- corpo de vidro + liquido + graduacao
+	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.62, 0.2, 0.2), CFrame.new(0, 0, -0.18) * RY,
+		Color3.fromRGB(206, 232, 244), Enum.Material.Glass, 0.55)
+	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.44, 0.155, 0.155), CFrame.new(0, 0, -0.14) * RY,
+		Color3.fromRGB(86, 206, 246), Enum.Material.SmoothPlastic, 0.15)
+	for i = 0, 3 do
+		syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.026, 0.206, 0.206),
+			CFrame.new(0, 0, -0.42 + i * 0.105) * RY, Color3.fromRGB(240, 244, 248), Enum.Material.SmoothPlastic, 0.1)
+	end
+	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.045, 0.36, 0.36), CFrame.new(0, 0, 0.125) * RY,
+		Color3.fromRGB(216, 234, 242))
+	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.05, 0.15, 0.15), CFrame.new(0, 0, 0.16) * RY,
+		Color3.fromRGB(196, 214, 222))
+	-- embolo (grupo plunger): haste, borracha, dedeira
+	syringe.add("plunger", Enum.PartType.Cylinder, Vector3.new(0.46, 0.058, 0.058), CFrame.new(0, 0, 0.24) * RY,
+		Color3.fromRGB(236, 240, 244))
+	syringe.add("plunger", Enum.PartType.Cylinder, Vector3.new(0.09, 0.17, 0.17), CFrame.new(0, 0, 0.12) * RY,
+		Color3.fromRGB(48, 128, 156))
+	syringe.add("plunger", Enum.PartType.Cylinder, Vector3.new(0.03, 0.18, 0.18), CFrame.new(0, 0, 0.165) * RY,
+		Color3.fromRGB(58, 140, 168))
+	syringe.add("plunger", Enum.PartType.Cylinder, Vector3.new(0.055, 0.28, 0.28), CFrame.new(0, 0, 0.49) * RY,
 		Color3.fromRGB(150, 220, 240))
-	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.12, 0.13, 0.13), CFrame.new(0, 0, -0.55) * RY,
-		Color3.fromRGB(90, 190, 225))
-	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.46, 0.026, 0.026), CFrame.new(0, 0, -0.83) * RY,
-		Color3.fromRGB(222, 226, 232), Enum.Material.Metal)
+	-- bico, hub e agulha
+	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.1, 0.17, 0.17), CFrame.new(0, 0, -0.51) * RY,
+		Color3.fromRGB(72, 168, 204), Enum.Material.SmoothPlastic)
+	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.14, 0.11, 0.11), CFrame.new(0, 0, -0.6) * RY,
+		Color3.fromRGB(96, 190, 226), Enum.Material.Glass, 0.2)
+	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.46, 0.028, 0.028), CFrame.new(0, 0, -0.87) * RY,
+		Color3.fromRGB(224, 228, 234), Enum.Material.Metal)
+	syringe.add("body", Enum.PartType.Ball, Vector3.new(0.034, 0.034, 0.034), CFrame.new(0, 0, -1.1),
+		Color3.fromRGB(236, 240, 244), Enum.Material.Metal)
+	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.07, 0.05, 0.05), CFrame.new(0, 0, -0.64) * RY,
+		Color3.fromRGB(120, 200, 230), Enum.Material.Glass, 0.3)
 
 	-- ============ ESPELHO ============
 	local mirror = newRig("mirror",
 		CFrame.new(0.56, -0.40, -1.0) * CFrame.Angles(math.rad(4), math.rad(18), math.rad(-4)), "mirror")
 	mirror.pivot = Vector3.new(0, 0, -0.46)
-	mirror.add("body", Enum.PartType.Cylinder, Vector3.new(0.52, 0.10, 0.10), CFrame.new(0, 0, 0.06) * RY,
-		Color3.fromRGB(40, 62, 72))
-	for i = 0, 1 do
-		mirror.add("body", Enum.PartType.Cylinder, Vector3.new(0.07, 0.13, 0.13), CFrame.new(0, 0, -0.02 + i * 0.18) * RY,
-			Color3.fromRGB(22, 24, 28), Enum.Material.SmoothPlastic)
+	-- cabo de inox com pegada recartilhada
+	mirror.add("body", Enum.PartType.Cylinder, Vector3.new(0.52, 0.105, 0.105), CFrame.new(0, 0, 0.08) * RY,
+		Color3.fromRGB(158, 164, 172), Enum.Material.Metal, nil)
+	for i = 0, 3 do
+		mirror.add("body", Enum.PartType.Cylinder, Vector3.new(0.035, 0.13, 0.13),
+			CFrame.new(0, 0, -0.1 + i * 0.095) * RY, Color3.fromRGB(44, 66, 76), Enum.Material.SmoothPlastic)
 	end
-	mirror.add("body", Enum.PartType.Cylinder, Vector3.new(0.30, 0.048, 0.048), CFrame.new(0, 0, -0.31) * RY,
-		Color3.fromRGB(160, 168, 176), Enum.Material.Metal)
-	local discCF = CFrame.new(0, 0, -0.50) * CFrame.Angles(math.rad(-18), math.rad(-32), 0)
-	mirror.add("head", Enum.PartType.Cylinder, Vector3.new(0.06, 0.46, 0.46), discCF * RY,
-		Color3.fromRGB(160, 170, 180), Enum.Material.Metal)
-	mirror.add("head", Enum.PartType.Cylinder, Vector3.new(0.02, 0.37, 0.37), discCF * CFrame.new(-0.038, 0, 0) * RY,
-		Color3.fromRGB(190, 232, 255), Enum.Material.Neon, 0.15)
+	mirror.add("body", Enum.PartType.Ball, Vector3.new(0.13, 0.13, 0.13), CFrame.new(0, 0, 0.35),
+		Color3.fromRGB(70, 74, 80), Enum.Material.Metal)
+	-- haste fina com curva
+	mirror.add("body", Enum.PartType.Cylinder, Vector3.new(0.22, 0.05, 0.05), CFrame.new(0, 0, -0.27) * RY,
+		Color3.fromRGB(170, 176, 184), Enum.Material.Metal)
+	mirror.add("body", Enum.PartType.Cylinder, Vector3.new(0.2, 0.05, 0.05),
+		CFrame.new(0, -0.025, -0.44) * CFrame.Angles(math.rad(-16), 0, 0) * RY,
+		Color3.fromRGB(170, 176, 184), Enum.Material.Metal)
+	-- cabeca (grupo head): aro, vidro espelhado, fundo e brilho
+	local discCF = CFrame.new(0, 0, -0.54) * CFrame.Angles(math.rad(-18), math.rad(-32), 0)
+	mirror.add("head", Enum.PartType.Cylinder, Vector3.new(0.06, 0.5, 0.5), discCF * RY,
+		Color3.fromRGB(168, 174, 182), Enum.Material.Metal, nil)
+	mirror.add("head", Enum.PartType.Cylinder, Vector3.new(0.05, 0.46, 0.46), discCF * CFrame.new(0.045, 0, 0) * RY,
+		Color3.fromRGB(52, 58, 64), Enum.Material.Metal, nil)
+	mirror.add("head", Enum.PartType.Cylinder, Vector3.new(0.024, 0.4, 0.4), discCF * CFrame.new(-0.038, 0, 0) * RY,
+		Color3.fromRGB(186, 230, 255), Enum.Material.Neon)
 	mirror.add("head", Enum.PartType.Ball, Vector3.new(0.09, 0.09, 0.09), discCF * CFrame.new(-0.06, 0.1, 0.1),
 		Color3.fromRGB(255, 255, 255), Enum.Material.Neon)
 
-	-- ============ BROCA ============
+	-- ============ BROCA (caneta de alta rotacao) ============
 	local drill = newRig("drill",
 		CFrame.new(0.54, -0.44, -1.02) * CFrame.Angles(math.rad(8), math.rad(12), math.rad(-10)), "drill")
-	drill.add("body", Enum.PartType.Cylinder, Vector3.new(0.64, 0.27, 0.27), CFrame.new(0, 0, 0.04) * RY,
+	drill.add("body", Enum.PartType.Cylinder, Vector3.new(0.5, 0.27, 0.27), CFrame.new(0, 0, 0.07) * RY,
 		Color3.fromRGB(236, 150, 52))
-	drill.add("body", Enum.PartType.Ball, Vector3.new(0.32, 0.32, 0.32), CFrame.new(0, 0, 0.40),
-		Color3.fromRGB(50, 52, 58))
-	drill.add("body", Enum.PartType.Cylinder, Vector3.new(0.10, 0.29, 0.29), CFrame.new(0, 0, -0.30) * RY,
-		Color3.fromRGB(60, 62, 68), Enum.Material.Metal)
-	drill.add("body", Enum.PartType.Cylinder, Vector3.new(0.18, 0.16, 0.16), CFrame.new(0, 0, -0.43) * RY,
-		Color3.fromRGB(170, 176, 184), Enum.Material.Metal)
-	drill.add("body", Enum.PartType.Ball, Vector3.new(0.17, 0.17, 0.17), CFrame.new(0, 0, -0.40),
-		Color3.fromRGB(92, 96, 104), Enum.Material.Metal)
-	drill.add("body", Enum.PartType.Cylinder, Vector3.new(0.42, 0.15, 0.15),
-		CFrame.new(0, -0.25, 0.20) * CFrame.Angles(math.rad(16), 0, 0) * RZ, Color3.fromRGB(42, 44, 50))
-	drill.add("body", Enum.PartType.Ball, Vector3.new(0.11, 0.11, 0.11), CFrame.new(0, -0.13, 0.05),
-		Color3.fromRGB(200, 60, 48), Enum.Material.Neon)
-	drill.add("body", Enum.PartType.Ball, Vector3.new(0.08, 0.08, 0.08), CFrame.new(0, 0.15, 0.02),
-		Color3.fromRGB(110, 235, 255), Enum.Material.Neon)
-	drill.add("spin", Enum.PartType.Cylinder, Vector3.new(0.54, 0.045, 0.045), CFrame.new(0, 0, -0.82) * RY,
-		Color3.fromRGB(214, 220, 226), Enum.Material.Metal)
-	for i = 0, 1 do
-		drill.add("spin", Enum.PartType.Cylinder, Vector3.new(0.05, 0.072, 0.072), CFrame.new(0, 0, -0.66 - i * 0.18) * RY,
-			Color3.fromRGB(96, 100, 108), Enum.Material.Metal)
+	for i = 0, 3 do
+		drill.add("body", Enum.PartType.Cylinder, Vector3.new(0.035, 0.282, 0.282),
+			CFrame.new(0, 0, -0.09 + i * 0.1) * RY, Color3.fromRGB(196, 112, 32))
 	end
+	drill.add("body", Enum.PartType.Ball, Vector3.new(0.31, 0.31, 0.31), CFrame.new(0, 0, 0.4),
+		Color3.fromRGB(46, 48, 54))
+	drill.add("body", Enum.PartType.Cylinder, Vector3.new(0.14, 0.24, 0.24), CFrame.new(0, 0, -0.25) * RY,
+		Color3.fromRGB(74, 78, 84), Enum.Material.Metal)
+	drill.add("body", Enum.PartType.Cylinder, Vector3.new(0.12, 0.17, 0.17), CFrame.new(0, 0, -0.35) * RY,
+		Color3.fromRGB(128, 132, 140), Enum.Material.Metal)
+	drill.add("body", Enum.PartType.Ball, Vector3.new(0.19, 0.19, 0.19), CFrame.new(0, 0, -0.42),
+		Color3.fromRGB(96, 100, 108), Enum.Material.Metal)
+	-- mangueira de ar curvada para baixo
+	local hose = {
+		{Vector3.new(0, 0.02, 0.52), Vector3.new(0, -0.08, 0.72)},
+		{Vector3.new(0, -0.08, 0.72), Vector3.new(0.02, -0.3, 0.82)},
+		{Vector3.new(0.02, -0.3, 0.82), Vector3.new(0.08, -0.56, 0.78)},
+		{Vector3.new(0.08, -0.56, 0.78), Vector3.new(0.14, -0.8, 0.66)},
+	}
+	for i, seg in ipairs(hose) do
+		local a, b = seg[1], seg[2]
+		local mid = (a + b) * 0.5
+		local d = (b - a).Magnitude
+		drill.add("body", Enum.PartType.Cylinder, Vector3.new(d + 0.04, 0.095, 0.095),
+			CFrame.lookAt(mid, b) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(40, 42, 46))
+	end
+	drill.add("body", Enum.PartType.Cylinder, Vector3.new(0.1, 0.13, 0.13), CFrame.new(0, 0.02, 0.5) * RY,
+		Color3.fromRGB(160, 160, 166), Enum.Material.Metal)
+	-- gatilho, LEDs e bico de agua
+	drill.add("body", Enum.PartType.Cylinder, Vector3.new(0.44, 0.15, 0.15),
+		CFrame.new(0, -0.25, 0.18) * CFrame.Angles(math.rad(16), 0, 0) * RZ, Color3.fromRGB(38, 40, 46))
+	drill.add("body", Enum.PartType.Ball, Vector3.new(0.11, 0.11, 0.11), CFrame.new(0, -0.13, 0.05),
+		Color3.fromRGB(210, 60, 48), Enum.Material.Neon)
+	drill.add("body", Enum.PartType.Ball, Vector3.new(0.08, 0.08, 0.08), CFrame.new(0, 0.145, 0.02),
+		Color3.fromRGB(110, 235, 255), Enum.Material.Neon)
+	drill.add("body", Enum.PartType.Cylinder, Vector3.new(0.16, 0.045, 0.045),
+		CFrame.new(0, -0.105, -0.3) * RY, Color3.fromRGB(176, 180, 186), Enum.Material.Metal)
+	-- ponta (grupo spin): haste, flautas e ponta
+	drill.add("spin", Enum.PartType.Cylinder, Vector3.new(0.5, 0.042, 0.042), CFrame.new(0, 0, -0.83) * RY,
+		Color3.fromRGB(214, 220, 226), Enum.Material.Metal)
+	for i = 0, 3 do
+		local a = math.rad(i * 90)
+		drill.add("spin", Enum.PartType.Cylinder, Vector3.new(0.46, 0.03, 0.03),
+			CFrame.new(math.cos(a) * 0.024, math.sin(a) * 0.024, -0.83) * RY,
+			Color3.fromRGB(150, 156, 164), Enum.Material.Metal)
+	end
+	for i = 0, 2 do
+		drill.add("spin", Enum.PartType.Cylinder, Vector3.new(0.05, 0.072, 0.072),
+			CFrame.new(0, 0, -0.64 - i * 0.16) * RY, Color3.fromRGB(104, 108, 116), Enum.Material.Metal)
+	end
+	drill.add("spin", Enum.PartType.Ball, Vector3.new(0.05, 0.05, 0.05), CFrame.new(0, 0, -1.09),
+		Color3.fromRGB(228, 232, 238), Enum.Material.Metal)
 
-	-- ============ ALICATE ============
+	-- ============ ALICATE (fórceps de extracao) ============
 	local pliers = newRig("pliers",
 		CFrame.new(0.54, -0.42, -1.02) * CFrame.Angles(math.rad(6), math.rad(14), math.rad(-6)), "pliers")
 	pliers.pivot = Vector3.new(0, 0, -0.28)
-	pliers.add("body", Enum.PartType.Ball, Vector3.new(0.17, 0.17, 0.17), CFrame.new(0, 0, -0.28),
+	pliers.add("body", Enum.PartType.Ball, Vector3.new(0.18, 0.18, 0.18), CFrame.new(0, 0, -0.28),
 		Color3.fromRGB(86, 90, 98), Enum.Material.Metal)
+	pliers.add("body", Enum.PartType.Cylinder, Vector3.new(0.16, 0.1, 0.1), CFrame.new(0, 0, -0.28) * RY,
+		Color3.fromRGB(140, 144, 150), Enum.Material.Metal)
 	for _, side in ipairs({-1, 1}) do
 		local grp = (side < 0) and "halfL" or "halfR"
-		pliers.add(grp, Enum.PartType.Cylinder, Vector3.new(0.58, 0.12, 0.12),
-			CFrame.new(side * 0.085, 0, 0.10) * CFrame.Angles(0, math.rad(-side * 8), 0) * RY,
-			Color3.fromRGB(70, 122, 152))
-		pliers.add(grp, Enum.PartType.Cylinder, Vector3.new(0.30, 0.145, 0.145),
-			CFrame.new(side * 0.11, 0, 0.24) * CFrame.Angles(0, math.rad(-side * 8), 0) * RY,
-			Color3.fromRGB(28, 30, 36))
-		pliers.add(grp, Enum.PartType.Cylinder, Vector3.new(0.40, 0.095, 0.095),
-			CFrame.new(side * 0.04, 0, -0.46) * CFrame.Angles(0, math.rad(side * 5), 0) * RY,
-			Color3.fromRGB(196, 202, 210), Enum.Material.Metal)
-		pliers.add(grp, Enum.PartType.Ball, Vector3.new(0.1, 0.1, 0.1),
-			CFrame.new(side * 0.016, 0, -0.66), Color3.fromRGB(206, 212, 220), Enum.Material.Metal)
+		-- haste do cabo
+		pliers.add(grp, Enum.PartType.Cylinder, Vector3.new(0.62, 0.115, 0.115),
+			CFrame.new(side * 0.09, 0, 0.11) * CFrame.Angles(0, math.rad(-side * 8), 0) * RY,
+			Color3.fromRGB(72, 124, 154), Enum.Material.Metal)
+		-- empunhadura de borracha com anilhas
+		pliers.add(grp, Enum.PartType.Cylinder, Vector3.new(0.3, 0.145, 0.145),
+			CFrame.new(side * 0.115, 0, 0.27) * CFrame.Angles(0, math.rad(-side * 8), 0) * RY,
+			Color3.fromRGB(26, 28, 34))
+		for k = 0, 2 do
+			pliers.add(grp, Enum.PartType.Cylinder, Vector3.new(0.03, 0.16, 0.16),
+				CFrame.new(side * (0.1 + k * 0.017), 0, 0.19 + k * 0.08) * CFrame.Angles(0, math.rad(-side * 8), 0) * RY,
+				Color3.fromRGB(48, 52, 60))
+		end
+		pliers.add(grp, Enum.PartType.Ball, Vector3.new(0.16, 0.16, 0.16),
+			CFrame.new(side * 0.155, 0, 0.44), Color3.fromRGB(22, 24, 28))
+		-- haste da ponta
+		pliers.add(grp, Enum.PartType.Cylinder, Vector3.new(0.34, 0.088, 0.088),
+			CFrame.new(side * 0.042, 0, -0.43) * CFrame.Angles(0, math.rad(side * 5), 0) * RY,
+			Color3.fromRGB(190, 196, 204), Enum.Material.Metal)
+		-- ponta de apreensao
+		pliers.add(grp, Enum.PartType.Ball, Vector3.new(0.1, 0.125, 0.17),
+			CFrame.new(side * 0.02, 0, -0.63) * CFrame.Angles(0, math.rad(side * 5), 0),
+			Color3.fromRGB(214, 220, 228), Enum.Material.Metal)
+		pliers.add(grp, Enum.PartType.Cylinder, Vector3.new(0.09, 0.05, 0.05),
+			CFrame.new(side * 0.02, 0, -0.64) * CFrame.Angles(0, 0, math.rad(side * 10)) * RY,
+			Color3.fromRGB(150, 156, 164), Enum.Material.Metal)
+		-- mola lâmina
+		pliers.add(grp, Enum.PartType.Cylinder, Vector3.new(0.3, 0.03, 0.03),
+			CFrame.new(side * 0.06, 0, 0.05) * CFrame.Angles(0, math.rad(-side * 6), 0) * RY,
+			Color3.fromRGB(90, 94, 100), Enum.Material.Metal)
 	end
 
-	-- ============ SERRA ============
+	-- ============ SERRA (serra oscilatoria cirurgica) ============
 	local saw = newRig("saw",
 		CFrame.new(0.58, -0.42, -1.05) * CFrame.Angles(math.rad(6), math.rad(16), math.rad(-8)), "saw")
 	saw.pivot = Vector3.new(0, 0, -0.50)
-	saw.add("body", Enum.PartType.Cylinder, Vector3.new(0.44, 0.30, 0.30), CFrame.new(0, 0, 0.18) * RY,
-		Color3.fromRGB(70, 72, 78))
-	saw.add("body", Enum.PartType.Cylinder, Vector3.new(0.36, 0.15, 0.15),
-		CFrame.new(0, -0.22, 0.26) * CFrame.Angles(math.rad(12), 0, 0) * RZ, Color3.fromRGB(28, 30, 36))
+	-- motor + anilhas de ventilacao
+	saw.add("body", Enum.PartType.Cylinder, Vector3.new(0.46, 0.3, 0.3), CFrame.new(0, 0, 0.14) * RY,
+		Color3.fromRGB(70, 72, 78), Enum.Material.SmoothPlastic)
+	for i = 0, 2 do
+		saw.add("body", Enum.PartType.Cylinder, Vector3.new(0.03, 0.315, 0.315),
+			CFrame.new(0, 0, 0.02 + i * 0.1) * RY, Color3.fromRGB(34, 36, 42))
+	end
+	saw.add("body", Enum.PartType.Ball, Vector3.new(0.32, 0.32, 0.32), CFrame.new(0, 0, 0.4),
+		Color3.fromRGB(56, 58, 64))
+	-- cabo e gatilho
+	saw.add("body", Enum.PartType.Cylinder, Vector3.new(0.38, 0.15, 0.15),
+		CFrame.new(0, -0.22, 0.24) * CFrame.Angles(math.rad(12), 0, 0) * RZ, Color3.fromRGB(26, 28, 34))
 	saw.add("body", Enum.PartType.Ball, Vector3.new(0.1, 0.1, 0.1), CFrame.new(0, -0.07, 0.08),
 		Color3.fromRGB(230, 170, 40), Enum.Material.Neon)
 	saw.add("body", Enum.PartType.Ball, Vector3.new(0.08, 0.08, 0.08), CFrame.new(0, 0.12, 0.2),
 		Color3.fromRGB(255, 120, 90), Enum.Material.Neon)
-	saw.add("body", Enum.PartType.Cylinder, Vector3.new(0.20, 0.18, 0.18), CFrame.new(0, 0, -0.05) * RY,
-		Color3.fromRGB(150, 156, 164), Enum.Material.Metal)
-	-- guarda superior arredondada
-	saw.add("body", Enum.PartType.Ball, Vector3.new(0.74, 0.24, 0.22), CFrame.new(0, 0.30, -0.50),
+	-- caixa de engrenagem
+	saw.add("body", Enum.PartType.Cylinder, Vector3.new(0.2, 0.21, 0.21), CFrame.new(0, 0, -0.12) * RY,
+		Color3.fromRGB(140, 146, 154), Enum.Material.Metal)
+	for i = 0, 3 do
+		local a = math.rad(i * 90 + 45)
+		saw.add("body", Enum.PartType.Ball, Vector3.new(0.07, 0.07, 0.07),
+			CFrame.new(math.cos(a) * 0.085, math.sin(a) * 0.085, -0.12), Color3.fromRGB(60, 62, 68), Enum.Material.Metal)
+	end
+	saw.add("body", Enum.PartType.Cylinder, Vector3.new(0.16, 0.13, 0.13), CFrame.new(0, 0, -0.27) * RY,
+		Color3.fromRGB(160, 166, 174), Enum.Material.Metal)
+	-- bico de irrigacao
+	saw.add("body", Enum.PartType.Cylinder, Vector3.new(0.22, 0.045, 0.045),
+		CFrame.new(0.1, 0.09, -0.32) * CFrame.Angles(math.rad(-22), 0, 0) * RY,
+		Color3.fromRGB(186, 190, 196), Enum.Material.Metal)
+	-- guarda curva + suporte
+	saw.add("body", Enum.PartType.Ball, Vector3.new(0.78, 0.22, 0.3), CFrame.new(0, 0.3, -0.5),
 		Color3.fromRGB(236, 150, 52))
-	saw.add("body", Enum.PartType.Cylinder, Vector3.new(0.18, 0.14, 0.14),
-		CFrame.new(0, 0.38, -0.22) * CFrame.Angles(math.rad(80), 0, 0) * RZ, Color3.fromRGB(32, 34, 40))
-	-- lamina + dentes (grupo que gira)
-	saw.add("spin", Enum.PartType.Cylinder, Vector3.new(0.05, 0.66, 0.66), CFrame.new(0, 0, -0.50) * RY,
-		Color3.fromRGB(194, 200, 208), Enum.Material.Metal)
-	saw.add("spin", Enum.PartType.Ball, Vector3.new(0.17, 0.17, 0.17), CFrame.new(0, 0, -0.50),
+	saw.add("body", Enum.PartType.Cylinder, Vector3.new(0.44, 0.08, 0.08),
+		CFrame.new(0, 0.2, -0.27) * CFrame.Angles(math.rad(52), 0, 0) * RZ, Color3.fromRGB(60, 62, 68), Enum.Material.Metal)
+	saw.add("body", Enum.PartType.Ball, Vector3.new(0.13, 0.13, 0.13), CFrame.new(0, 0.36, -0.24),
+		Color3.fromRGB(40, 42, 46), Enum.Material.Metal)
+	for k = 0, 1 do
+		saw.add("body", Enum.PartType.Ball, Vector3.new(0.07, 0.07, 0.07),
+			CFrame.new(-0.22 + k * 0.44, 0.36, -0.5), Color3.fromRGB(196, 120, 40), Enum.Material.Metal)
+	end
+	-- disco (grupo spin): lamina, cubo, parafuso, furos e 16 dentes
+	saw.add("spin", Enum.PartType.Cylinder, Vector3.new(0.05, 0.68, 0.68), CFrame.new(0, 0, -0.5) * RY,
+		Color3.fromRGB(190, 196, 204), Enum.Material.Metal)
+	saw.add("spin", Enum.PartType.Cylinder, Vector3.new(0.075, 0.24, 0.24), CFrame.new(0, 0, -0.5) * RY,
 		Color3.fromRGB(96, 100, 108), Enum.Material.Metal)
-	for i = 0, 9 do
-		local a = math.rad(i * 36)
-		saw.add("spin", Enum.PartType.Ball, Vector3.new(0.13, 0.13, 0.075),
-			CFrame.new(math.cos(a) * 0.36, math.sin(a) * 0.36, -0.50) * CFrame.Angles(0, 0, a),
+	saw.add("spin", Enum.PartType.Cylinder, Vector3.new(0.085, 0.09, 0.09), CFrame.new(0, 0, -0.5) * RY,
+		Color3.fromRGB(210, 214, 220), Enum.Material.Metal)
+	for i = 0, 3 do
+		local a = math.rad(i * 90 + 45)
+		saw.add("spin", Enum.PartType.Cylinder, Vector3.new(0.075, 0.085, 0.085),
+			CFrame.new(math.cos(a) * 0.21, math.sin(a) * 0.21, -0.5) * RY, Color3.fromRGB(58, 60, 66), Enum.Material.Metal)
+	end
+	for i = 0, 15 do
+		local a = math.rad(i * 22.5)
+		saw.add("spin", nil, Vector3.new(0.11, 0.1, 0.062),
+			CFrame.new(math.cos(a) * 0.355, math.sin(a) * 0.355, -0.5) * CFrame.Angles(0, 0, a),
 			Color3.fromRGB(214, 220, 228), Enum.Material.Metal)
 	end
 
