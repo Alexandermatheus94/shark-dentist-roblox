@@ -26,7 +26,7 @@
 			<Properties>
 				<string name="Name">SharkServer</string>
 				<bool name="Disabled">false</bool>
-				<ProtectedString name="Source"><![CDATA[-- Shark Dentist — servidor autoritativo (Roblox) — v2: visual arredondado + animacoes
+				<ProtectedString name="Source"><![CDATA[-- Shark Dentist — servidor autoritativo (Roblox) — v3.1: tubarao voxel detalhado + mundo realista
 -- Instalado por Installer.lua em ServerScriptService/SharkServer
 -- Todo o estado do jogo (dentes, vitais, ferramentas, eventos) roda aqui.
 local Players = game:GetService("Players")
@@ -144,11 +144,11 @@ local function toothArc(i, count, zBase, zDepth, radius)
 end
 
 -- ============================================================
--- TUBARAO VOXEL (pixel 3D): silhueta de tubarao branco real
+-- TUBARAO VOXEL v3.1 (cubos de 0.6): silhueta de tubarao branco real
 -- ============================================================
 local SHARK_ORIGIN = CFrame.new(0, 12.2, 3.0)
-local VOX = 0.8
-local GAPV = 0.035
+local VOX = 0.6
+local GAPV = 0.028
 local MOUTH_Y = -2.1
 local HINGE_Z = 5.6
 local GAPE = 2.5
@@ -212,20 +212,20 @@ end
 
 -- paleta por categoria (0-255)
 local CAT_COLOR = {
-	[1] = {56, 68, 80},      -- dorso escuro
-	[2] = {76, 90, 102},     -- dorso medio
-	[3] = {102, 116, 126},   -- flanco
-	[4] = {134, 144, 152},   -- flanco claro
-	[5] = {204, 206, 198},   -- barriga
-	[6] = {180, 184, 177},   -- barriga sombra
-	[7] = {150, 72, 80},     -- gengiva superior
-	[8] = {168, 90, 96},     -- gengiva inferior
-	[9] = {52, 12, 16},      -- fundo da boca
-	[10] = {20, 6, 8},       -- garganta
-	[11] = {22, 30, 38},     -- guelras
-	[12] = {60, 72, 84},     -- nadadeira escura
-	[13] = {86, 100, 112},   -- nadadeira media
-	[14] = {140, 150, 156},  -- nadadeira clara (baixo)
+	[1] = {52, 64, 76},      -- dorso escuro
+	[2] = {72, 86, 98},      -- dorso medio
+	[3] = {98, 112, 124},    -- flanco
+	[4] = {132, 142, 150},   -- flanco claro
+	[5] = {200, 203, 196},   -- barriga
+	[6] = {176, 180, 174},   -- barriga sombra
+	[7] = {148, 68, 76},     -- gengiva superior
+	[8] = {166, 86, 92},     -- gengiva inferior
+	[9] = {92, 28, 34},      -- parede interna da boca
+	[10] = {16, 10, 12},     -- garganta / narina / orbita
+	[11] = {18, 26, 34},     -- guelras
+	[12] = {54, 66, 78},     -- nadadeira escura
+	[13] = {88, 102, 114},   -- nadadeira media
+	[14] = {150, 158, 164},  -- nadadeira clara (baixo)
 }
 
 local function finKind(x, y, z)
@@ -233,43 +233,43 @@ local function finKind(x, y, z)
 	-- dorsal principal
 	if inTri(z, y, 3.0, 4.4, 9.2, 4.2, 11.6, 11.2) then
 		local v = triTipWeight(z, y, 3.0, 4.4, 9.2, 4.2, 11.6, 11.2)
-		if ax <= 1.05 - 0.62 * v then return 12 end
+		if ax <= 1.05 - 0.62 * v then return (v > 0.55) and 12 or 13 end
 	end
 	-- segunda dorsal
 	if inTri(z, y, 15.2, 2.8, 18.4, 2.4, 19.6, 6.4) then
 		local v = triTipWeight(z, y, 15.2, 2.8, 18.4, 2.4, 19.6, 6.4)
-		if ax <= 0.85 - 0.45 * v then return 12 end
+		if ax <= 0.85 - 0.45 * v then return (v > 0.55) and 12 or 13 end
 	end
 	-- lobo superior da cauda
 	if inTri(z, y, 20.2, 0.8, 24.6, 0.5, 26.4, 9.0) then
 		local v = triTipWeight(z, y, 20.2, 0.8, 24.6, 0.5, 26.4, 9.0)
-		if ax <= 1.0 - 0.6 * v then return 12 end
+		if ax <= 1.0 - 0.6 * v then return (v > 0.55) and 12 or 13 end
 	end
 	-- lobo inferior da cauda
 	if inTri(z, y, 20.8, 0.4, 24.6, 0.2, 24.8, -4.6) then
 		local v = triTipWeight(z, y, 20.8, 0.4, 24.6, 0.2, 24.8, -4.6)
-		if ax <= 0.95 - 0.55 * v then return 12 end
+		if ax <= 0.95 - 0.55 * v then return (v > 0.55) and 12 or 13 end
 	end
-	-- peitoral
-	if ax > 5.4 and ax < 14.2 then
-		local u = (ax - 5.4) / 8.8
-		local zLead = 1.4 + 8.6 * u
-		local chord = 4.4 - 3.6 * u
+	-- peitoral (varre para tras e para baixo)
+	if ax > 5.2 and ax < 14.4 then
+		local u = (ax - 5.2) / 9.2
+		local zLead = 1.6 + 8.8 * u
+		local chord = 4.8 - 3.9 * u
 		if z <= zLead and z >= zLead - chord then
-			local yc = -1.2 - 2.2 * u
-			if math.abs(y - yc) <= 0.55 - 0.28 * u then
+			local yc = -1.0 - 2.4 * u
+			if math.abs(y - yc) <= 0.66 - 0.32 * u then
 				return (y < yc) and 14 or 13
 			end
 		end
 	end
 	-- pelvica
-	if ax > 2.1 and ax < 5.1 then
-		local u = (ax - 2.1) / 3.0
-		local zLead = 11.6 + 4.2 * u
-		local chord = 2.6 - 1.9 * u
+	if ax > 2.1 and ax < 5.4 then
+		local u = (ax - 2.1) / 3.3
+		local zLead = 11.8 + 4.4 * u
+		local chord = 2.7 - 2.0 * u
 		if z <= zLead and z >= zLead - chord then
-			local yc = -3.6 - 1.0 * u
-			if math.abs(y - yc) <= 0.5 - 0.15 * u then
+			local yc = -3.7 - 1.0 * u
+			if math.abs(y - yc) <= 0.6 - 0.18 * u then
 				return (y < yc) and 14 or 13
 			end
 		end
@@ -286,14 +286,27 @@ local function bodyCat(x, y, z, rx, ry, cy)
 	elseif v > -0.40 then base = 4
 	elseif v > -0.74 then base = 6
 	else base = 5 end
-	-- guelras (5 riscos escuros no lateral, atras do olho)
-	if math.abs(x) > rx * 0.74 and y > -2.6 and y < 1.9 and z > -2.4 and z < 4.2 then
+	-- linha lateral sutil (mancha mais escura no meio do flanco)
+	if base == 3 and v > -0.12 and v < -0.02 then base = 2 end
+	-- guelras: 5 riscos escuros nas laterais, atras do olho
+	if math.abs(x) > rx * 0.72 and y > -2.6 and y < 1.9 and z > -2.4 and z < 4.4 then
 		for gi = 0, 4 do
-			local gz = -1.5 + gi * 1.2 - y * 0.08
-			if math.abs(z - gz) < 0.36 then
-				base = 11
-				break
+			local gz = -1.5 + gi * 1.15 - y * 0.08
+			if math.abs(z - gz) < 0.31 then
+				return 11
 			end
+		end
+	end
+	-- narinas (manchas escuras no focinho)
+	if z > -11.4 and z < -10.3 and y > -0.8 and y < 0.1 and math.abs(x) > 0.25 and math.abs(x) < 1.05 then
+		return 10
+	end
+	-- orbita escura em volta do olho
+	do
+		local ey, ez = 0.7, -4.6
+		local r2 = (y - ey) * (y - ey) + (z - ez) * (z - ez)
+		if r2 > 0.34 and r2 < 1.5 and math.abs(x) > rx * 0.74 then
+			return 10
 		end
 	end
 	return base
@@ -322,14 +335,22 @@ local function buildShark(parent)
 	world.bodyModel = nil
 	world.bodyPivot = nil
 
-	-- ===== grade de voxels =====
-	local X0, Y0, Z0 = -8.0, -7.2, -12.8
-	local NX, NY, NZ = 21, 27, 51
+	-- ===== grade de voxels (cobre as nadadeiras peitorais ate |x| = 14.4) =====
+	local X0, Y0, Z0 = -14.4, -7.2, -12.8
+	local NX, NY, NZ = 49, 35, 67
 	local grid = {}
 	for iz = 1, NZ do
-		local col = { }
-		for iy = 1, NY do col[iy] = { } end
+		local col = {}
+		for iy = 1, NY do col[iy] = {} end
 		grid[iz] = col
+	end
+
+	local function shadeOf(ix, iy, iz)
+		local bx = math.floor((ix - 1) / 2)
+		local by = math.floor((iy - 1) / 2)
+		local bz = math.floor((iz - 1) / 2)
+		local h = bit32.bxor(bx * 73856093, by * 19349663, bz * 83492791)
+		return bit32.rshift(h, 3) % 6
 	end
 
 	for iz = 1, NZ do
@@ -338,6 +359,12 @@ local function buildShark(parent)
 		local g = gapeAt(z)
 		local yUp = MOUTH_Y
 		local yLo = MOUTH_Y - g
+		local halfM = 0.45
+		if rx > 0 then
+			local q = 1 - ((yUp - cy) / ry) ^ 2
+			if q < 0 then q = 0 end
+			halfM = math.max(0.45, rx * math.sqrt(q) * 0.82)
+		end
 		local col = grid[iz]
 		for iy = 1, NY do
 			local y = Y0 + (iy - 1) * VOX
@@ -354,9 +381,9 @@ local function buildShark(parent)
 				if inBody then
 					local lower = false
 					local cat = nil
+					local ax = math.abs(x)
 					if z <= HINGE_Z then
-						local halfM = rx * math.sqrt(math.max(0, 1 - ((yUp - cy) / ry) ^ 2)) * 0.82
-						local inCut = math.abs(x) <= math.max(0.45, halfM)
+						local inCut = ax <= halfM
 						if inCut and y < yUp then
 							if y < yLo and z >= JAW_Z_MIN then
 								lower = true
@@ -368,9 +395,21 @@ local function buildShark(parent)
 							else
 								cat = nil -- vao da boca
 							end
-						else
-							if inCut and (y - yUp) <= 0.62 then
+						elseif inCut then
+							if (y - yUp) <= 0.62 then
 								cat = 7
+							else
+								cat = bodyCat(x, y, z, rx, ry, cy)
+							end
+						else
+							-- parede interna da boca (carne) na quina do vao
+							if ax <= halfM + VOX * 1.7 and z >= -12.0 and y < yUp then
+								local mouthFloor = (z >= JAW_Z_MIN) and yLo or (yUp - 2.4)
+								if y >= mouthFloor - 0.1 then
+									cat = 9
+								else
+									cat = bodyCat(x, y, z, rx, ry, cy)
+								end
 							else
 								cat = bodyCat(x, y, z, rx, ry, cy)
 							end
@@ -379,14 +418,14 @@ local function buildShark(parent)
 						cat = bodyCat(x, y, z, rx, ry, cy)
 					end
 					if cat then
-						local sh = bit32.bxor(ix * 73856093, iy * 19349663, iz * 83492791) % 4
+						local sh = shadeOf(ix, iy, iz)
 						cell = cat * 8 + sh
 						if lower then cell = cell + 1024 end
 					end
 				else
 					local fc = finKind(x, y, z)
 					if fc then
-						local sh = bit32.bxor(ix * 73856093, iy * 19349663, iz * 83492791) % 4
+						local sh = shadeOf(ix, iy, iz)
 						cell = fc * 8 + sh
 					end
 				end
@@ -415,11 +454,11 @@ local function buildShark(parent)
 		end
 	end
 
-	-- emite as pecas: junta sequencias no eixo X (mantem aparencia de voxels)
+	-- emite as pecas: junta sequencias no eixo X com mesmo tom
 	local partCount = 0
-	local function emit(target, cat, shade, cx, cy, cz, len)
+	local function emit(target, cat, shade, cx, cy2, cz, len)
 		local base = CAT_COLOR[cat] or CAT_COLOR[3]
-		local f = 0.92 + shade * 0.028
+		local f = 0.86 + shade * 0.035
 		local p = Instance.new("Part")
 		p.Name = "vox"
 		p.Anchored = true
@@ -433,7 +472,7 @@ local function buildShark(parent)
 			clamp(base[1] * f / 255, 0, 1),
 			clamp(base[2] * f / 255, 0, 1),
 			clamp(base[3] * f / 255, 0, 1))
-		p.CFrame = CFrame.new(SHARK_ORIGIN * Vector3.new(cx, cy, cz))
+		p.CFrame = CFrame.new(SHARK_ORIGIN * Vector3.new(cx, cy2, cz))
 		p.Parent = target
 		partCount = partCount + 1
 	end
@@ -480,16 +519,16 @@ local function buildShark(parent)
 	ball(jaw, "Tongue", Vector3.new(3.8, 0.75, 6.4), SHARK_ORIGIN * CFrame.new(0, -3.05, -2.6),
 		Color3.fromRGB(122, 52, 62))
 
-	-- ===== olhos =====
+	-- ===== olhos (esfera preta + brilho + luz que esquenta) =====
 	for _, side in ipairs({-1, 1}) do
 		local ez, ey = -4.6, 0.7
 		local erx, ery, ecy = profileAt(ez)
-		local ex = erx * math.sqrt(math.max(0, 1 - ((ey - ecy) / ery) ^ 2)) - 0.1
+		local ex = erx * math.sqrt(math.max(0, 1 - ((ey - ecy) / ery) ^ 2)) - 0.12
 		local wp = SHARK_ORIGIN * Vector3.new(side * ex, ey, ez)
-		local eye = ball(body, "Eye", Vector3.new(1.15, 1.15, 1.15), CFrame.new(wp), Color3.fromRGB(6, 7, 9))
-		eye.Reflectance = 0.2
-		local glint = ball(body, "EyeGlint", Vector3.new(0.24, 0.24, 0.24),
-			CFrame.new(wp + Vector3.new(side * 0.36, 0.32, -0.3)), Color3.fromRGB(222, 232, 240), Enum.Material.Neon)
+		local eye = ball(body, "Eye", Vector3.new(1.2, 1.2, 1.2), CFrame.new(wp), Color3.fromRGB(5, 6, 8))
+		eye.Reflectance = 0.25
+		local glint = ball(body, "EyeGlint", Vector3.new(0.26, 0.26, 0.26),
+			CFrame.new(wp + Vector3.new(side * 0.38, 0.34, -0.3)), Color3.fromRGB(222, 232, 240), Enum.Material.Neon)
 		local el = Instance.new("PointLight")
 		el.Color = Color3.fromRGB(255, 190, 120)
 		el.Brightness = 0.35
@@ -509,9 +548,9 @@ local function buildShark(parent)
 	local TOOTH_BASE = Vector3.new(0.66, 1.22, 0.5)
 	local function addTooth(name, wcf, holder, size)
 		local p = newPart({Name = "Tooth_" .. name, Size = size, CFrame = wcf,
-			Color = Color3.fromRGB(242, 238, 224), Material = Enum.Material.SmoothPlastic,
+			Color = Color3.fromRGB(244, 240, 226), Material = Enum.Material.SmoothPlastic,
 			Parent = holder, CanCollide = false})
-		p.Reflectance = 0.1
+		p.Reflectance = 0.12
 		p:SetAttribute("IsTooth", true)
 		p:SetAttribute("ToothName", name)
 		world.toothParts[p] = true
@@ -543,21 +582,41 @@ local function buildShark(parent)
 
 	return shark, teethFolder
 end
-
--- corrente de elos arredondados entre dois pontos
+-- corrente de elos arredondados entre dois pontos (com chapa de teto, olhal e gancho)
 local function buildChain(parent, name, top, bottom, linkColor)
 	local dir = top - bottom
 	local len = dir.Magnitude
-	local n = math.max(2, math.floor(len / 0.72))
 	local color = linkColor or Color3.fromRGB(64, 64, 72)
+	-- chapa de fixacao no teto + 4 parafusos + olhal
+	local plate = newPart({Name = name .. "_Plate", Size = Vector3.new(1.18, 0.18, 1.04),
+		CFrame = CFrame.new(top + Vector3.new(0, -0.09, 0)), Color = Color3.fromRGB(44, 44, 50),
+		Material = Enum.Material.Metal, Parent = parent, CanCollide = false})
+	plate.CastShadow = false
+	ball(parent, name .. "_Eye", Vector3.new(0.46, 0.46, 0.46), CFrame.new(top + Vector3.new(0, -0.38, 0)),
+		Color3.fromRGB(78, 78, 86), Enum.Material.Metal)
+	for k = 0, 3 do
+		local bx = ((k % 2) == 0) and -0.44 or 0.44
+		local bz = (k < 2) and -0.38 or 0.38
+		vcyl(parent, name .. "_Bolt" .. k, 0.16, 0.2, top + Vector3.new(bx, -0.2, bz),
+			Color3.fromRGB(112, 112, 120), Enum.Material.Metal)
+	end
+	-- elos alternando eixo X / Z, com variacao de tom
+	local n = math.max(2, math.floor(len / 0.72))
 	for i = 1, n do
 		local p = bottom + dir * ((i - 0.5) / n)
+		local c = color
+		if i % 4 == 0 then c = color:Lerp(Color3.fromRGB(92, 76, 58), 0.35) end
 		local link = if i % 2 == 0
-			then cyl(parent, name .. "_" .. i, 0.95, 0.24, CFrame.new(p), color, Enum.Material.Metal)
-			else cyl(parent, name .. "_" .. i, 0.95, 0.24, CFrame.new(p) * CFrame.Angles(0, math.rad(90), 0), color, Enum.Material.Metal)
+			then cyl(parent, name .. "_" .. i, 0.95, 0.24, CFrame.new(p), c, Enum.Material.Metal)
+			else cyl(parent, name .. "_" .. i, 0.95, 0.24, CFrame.new(p) * CFrame.Angles(0, math.rad(90), 0), c, Enum.Material.Metal)
 		link.CanCollide = false
 	end
+	-- gancho inferior: olhal + gancho curvo em 2 segmentos
 	ball(parent, name .. "_Hook", Vector3.new(0.7, 0.7, 0.7), CFrame.new(bottom), color, Enum.Material.Metal)
+	cyl(parent, name .. "_HookNeck", 0.5, 0.17, CFrame.new(bottom + Vector3.new(0, -0.42, 0)),
+		Color3.fromRGB(84, 84, 92), Enum.Material.Metal)
+	ball(parent, name .. "_HookTip", Vector3.new(0.36, 0.36, 0.36),
+		CFrame.new(bottom + Vector3.new(0.2, -0.72, 0)), Color3.fromRGB(96, 96, 104), Enum.Material.Metal)
 end
 
 local function buildRoom(parent)
@@ -612,7 +671,7 @@ local function buildRoom(parent)
 	end
 
 	-- paineis enferrujados arredondados na parede do fundo + rebites
-	for i, x in ipairs({-14, -5, 6, 15}) do
+	for i, x in ipairs({-14, -5, 5.5}) do
 		ball(root, "RustPanel" .. i, Vector3.new(7.6, 8.4, 0.8), CFrame.new(x, 12 + (i % 2) * 2, 30.7),
 			Color3.fromRGB(78, 48, 32), Enum.Material.CorrodedMetal)
 		for _, dx in ipairs({-2.6, 2.6}) do
@@ -653,20 +712,106 @@ local function buildRoom(parent)
 	buildChain(root, "ChainD", Vector3.new(2.6, 25.0, 19.0), Vector3.new(2.6, 15.1, 19.0))
 	buildChain(root, "ChainLoose1", Vector3.new(-17.5, 25.0, -2.0), Vector3.new(-17.5, 20.4, -2.0))
 	buildChain(root, "ChainLoose2", Vector3.new(16.8, 25.0, 4.0), Vector3.new(16.8, 19.6, 4.0))
-	for _, p in ipairs({{-3.6, 17.0, 13.0}, {3.6, 17.0, 13.0}, {-2.6, 15.0, 19.0}, {2.6, 15.0, 19.0}}) do
-		ball(root, "ChainCollar", Vector3.new(1.1, 0.7, 1.1), CFrame.new(p[1], p[2], p[3]), Color3.fromRGB(70, 70, 78), pipeMat)
+	for ci, p in ipairs({{-3.6, 17.0, 13.0}, {3.6, 17.0, 13.0}, {-2.6, 15.0, 19.0}, {2.6, 15.0, 19.0}}) do
+		ball(root, "ChainCollar" .. ci, Vector3.new(1.1, 0.7, 1.1), CFrame.new(p[1], p[2], p[3]), Color3.fromRGB(70, 70, 78), pipeMat)
+		vcyl(root, "ChainCollarBand" .. ci, 0.2, 1.24, Vector3.new(p[1], p[2], p[3]), Color3.fromRGB(48, 48, 54), Enum.Material.Metal)
+		for k = 0, 3 do
+			local ca = math.rad(k * 90 + 45)
+			vcyl(root, "ChainCollarBolt" .. ci .. "_" .. k, 0.14, 0.18,
+				Vector3.new(p[1] + math.cos(ca) * 0.64, p[2], p[3] + math.sin(ca) * 0.64),
+				Color3.fromRGB(144, 144, 152), Enum.Material.Metal)
+		end
 	end
 
-	-- lampadas industriais redondas (piscam)
+	-- ============================================================
+	-- HELPERS DE DETALHE (caixas, esferas, cabos, segmentos)
+	-- ============================================================
+	local function pbox(name, size, cf, color, mat, trans, refl, parent)
+		local p = newPart({Name = name, Size = size, CFrame = cf, Color = color,
+			Material = mat or Enum.Material.Metal, Parent = parent or root, CanCollide = false})
+		if trans then p.Transparency = trans end
+		if refl then p.Reflectance = refl end
+		return p
+	end
+	local function pball(name, size, cf, color, mat, trans, refl, parent)
+		local p = Instance.new("Part")
+		p.Shape = Enum.PartType.Ball
+		p.Anchored = true
+		p.CanCollide = false
+		p.CastShadow = true
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.Material = mat or Enum.Material.Metal
+		p.Color = color
+		p.Size = size
+		p.CFrame = cf
+		p.Name = name
+		if trans then p.Transparency = trans end
+		if refl then p.Reflectance = refl end
+		p.Parent = parent or root
+		return p
+	end
+	local function segBetween(name, a, b, dia, color, mat, trans, parent)
+		local d = b - a
+		local len = d.Magnitude
+		if len < 0.02 then return nil end
+		local cf = CFrame.lookAt((a + b) * 0.5, b) * CFrame.Angles(0, math.rad(90), 0)
+		local p = newPart({Name = name, Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(len + 0.05, dia, dia), CFrame = cf, Color = color,
+			Material = mat or Enum.Material.SmoothPlastic, Parent = parent or root,
+			CanCollide = false, CastShadow = false})
+		if trans then p.Transparency = trans end
+		return p
+	end
+	local function cableRun(name, p0, p1, sag, n, dia, color, mat, trans, parent)
+		local ctrl = (p0 + p1) * 0.5 - Vector3.new(0, sag, 0)
+		local prev = p0
+		for i = 1, n do
+			local t = i / n
+			local pt = p0:Lerp(ctrl, t):Lerp(ctrl:Lerp(p1, t), t)
+			segBetween(name .. "_" .. i, prev, pt, dia, color, mat, trans, parent)
+			prev = pt
+		end
+	end
+	local function boltsAt(prefix, pts, dia, len, color)
+		for i, v in ipairs(pts) do
+			vcyl(root, prefix .. i, len, dia, v, color or Color3.fromRGB(104, 104, 110), Enum.Material.Metal)
+		end
+	end
+	local DARK = Color3.fromRGB(32, 32, 36)
+	local STEEL = Color3.fromRGB(118, 122, 128)
+	local STEEL_L = Color3.fromRGB(168, 172, 176)
+	local RUST = Color3.fromRGB(84, 56, 40)
+
+	-- ============================================================
+	-- LUZES INDUSTRIAIS (placa + haste + refletor + grade + bulbo)
+	-- ============================================================
 	local fixturePos = {{-11, 6}, {11, 6}, {-11, -7}, {11, -7}}
 	for i, p in ipairs(fixturePos) do
 		local x, z = p[1], p[2]
-		ball(root, "Canopy" .. i, Vector3.new(1.3, 0.4, 1.3), CFrame.new(x, 24.95, z), Color3.fromRGB(30, 30, 34), pipeMat)
-		vcyl(root, "LampRod" .. i, 1.9, 0.14, Vector3.new(x, 24.1, z), Color3.fromRGB(38, 38, 42), pipeMat)
-		vcyl(root, "LampShade" .. i, 0.5, 2.7, Vector3.new(x, 23.45, z), Color3.fromRGB(34, 34, 38), pipeMat)
-		vcyl(root, "LampShadeLip" .. i, 0.16, 2.95, Vector3.new(x, 23.22, z), Color3.fromRGB(52, 52, 56), pipeMat)
-		local bulb = ball(root, "Lamp" .. i, Vector3.new(1.35, 1.35, 1.35), CFrame.new(x, 23.05, z),
-			Color3.fromRGB(206, 224, 198), Enum.Material.Neon)
+		pbox("LampPlate" .. i, Vector3.new(1.8, 0.18, 1.8), CFrame.new(x, 24.95, z), DARK)
+		for _, q in ipairs({{-0.68, -0.68}, {0.68, -0.68}, {-0.68, 0.68}, {0.68, 0.68}}) do
+			vcyl(root, "LampBolt" .. i, 0.12, 0.2, Vector3.new(x + q[1], 24.82, z + q[2]), Color3.fromRGB(90, 90, 96), Enum.Material.Metal)
+		end
+		vcyl(root, "LampRod" .. i, 1.45, 0.15, Vector3.new(x, 24.15, z), DARK)
+		vcyl(root, "LampNeck" .. i, 0.26, 0.52, Vector3.new(x, 23.42, z), Color3.fromRGB(46, 46, 50))
+		vcyl(root, "LampShadeHi" .. i, 0.26, 1.25, Vector3.new(x, 23.3, z), Color3.fromRGB(42, 42, 46))
+		vcyl(root, "LampShadeMid" .. i, 0.34, 1.95, Vector3.new(x, 23.02, z), Color3.fromRGB(38, 38, 42))
+		vcyl(root, "LampShadeLo" .. i, 0.3, 2.55, Vector3.new(x, 22.72, z), Color3.fromRGB(34, 34, 38))
+		vcyl(root, "LampShadeLip" .. i, 0.14, 2.72, Vector3.new(x, 22.52, z), Color3.fromRGB(74, 74, 80), Enum.Material.Metal)
+		vcyl(root, "LampReflector" .. i, 0.12, 2.42, Vector3.new(x, 22.47, z), Color3.fromRGB(198, 200, 196), Enum.Material.Metal)
+		local bulb = pball("Lamp" .. i, Vector3.new(1.42, 1.28, 1.42), CFrame.new(x, 22.45, z),
+			Color3.fromRGB(212, 228, 204), Enum.Material.Neon)
+		-- grade de protecao de arame
+		vcyl(root, "LampGuardRing" .. i, 0.07, 2.64, Vector3.new(x, 21.86, z), Color3.fromRGB(26, 26, 30))
+		cyl(root, "LampGuardA" .. i, 2.58, 0.06, CFrame.new(x, 21.86, z), Color3.fromRGB(26, 26, 30))
+		cyl(root, "LampGuardB" .. i, 2.58, 0.06, CFrame.new(x, 21.86, z) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(26, 26, 30))
+		for k = 0, 3 do
+			local a = math.rad(45 + k * 90)
+			segBetween("LampGuardV" .. i .. "_" .. k,
+				Vector3.new(x + math.cos(a) * 2.1, 22.4, z + math.sin(a) * 2.1),
+				Vector3.new(x + math.cos(a) * 1.28, 21.86, z + math.sin(a) * 1.28), 0.05, Color3.fromRGB(26, 26, 30))
+		end
 		local pl = Instance.new("PointLight")
 		pl.Color = Color3.fromRGB(200, 224, 194)
 		pl.Brightness = 1.5
@@ -676,154 +821,496 @@ local function buildRoom(parent)
 		table.insert(world.lights, {light = pl, base = 1.5, bar = bulb, flicker = i == 2 and 0.5 or 0})
 	end
 
-	-- luminaria cirurgica redonda sobre a boca (disco + anel de bolinhas + lente)
-	ball(root, "SurgMount", Vector3.new(1.6, 0.5, 1.6), CFrame.new(0, 24.95, -1.8), Color3.fromRGB(40, 40, 44), pipeMat)
-	vcyl(root, "SurgArm", 1.7, 0.2, Vector3.new(0, 24.1, -1.8), Color3.fromRGB(42, 42, 46), pipeMat)
-	ball(root, "SurgJoint", Vector3.new(0.85, 0.85, 0.85), CFrame.new(0, 23.3, -1.8), Color3.fromRGB(64, 64, 70), pipeMat)
-	vcyl(root, "SurgicalLamp", 0.7, 4.7, Vector3.new(0, 23.0, -1.8), Color3.fromRGB(52, 52, 56), pipeMat)
-	vcyl(root, "SurgRing", 0.32, 4.1, Vector3.new(0, 22.62, -1.8), Color3.fromRGB(86, 86, 92), pipeMat)
-	local lens = vcyl(root, "SurgicalLens", 0.2, 3.1, Vector3.new(0, 22.42, -1.8), Color3.fromRGB(255, 244, 222), Enum.Material.Neon)
-	for i = 0, 5 do
-		local a = math.rad(i * 60)
-		ball(root, "SurgBulb" .. i, Vector3.new(0.5, 0.36, 0.5),
-			CFrame.new(math.cos(a) * 1.55, 22.4, -1.8 + math.sin(a) * 1.55), Color3.fromRGB(255, 250, 235), Enum.Material.Neon)
-	end
-	local spot = Instance.new("SpotLight")
-	spot.Angle = 86
-	spot.Range = 48
-	spot.Brightness = 2.9
-	spot.Color = Color3.fromRGB(255, 242, 218)
-	spot.Face = Enum.NormalId.Bottom
-	spot.Shadows = true
-	spot.Parent = lens
-	table.insert(world.lights, {light = spot, base = 2.9, bar = lens, flicker = 0})
-
-	-- monitor cardiaco redondo (CRT) com ECG via SurfaceGui
-	local mcf = CFrame.lookAt(Vector3.new(-13.5, 6.2, -4.5), Vector3.new(0, 6.4, -11.4))
-	ball(root, "MonitorBody", Vector3.new(4.9, 3.6, 1.5), mcf, Color3.fromRGB(30, 30, 34), Enum.Material.SmoothPlastic)
-	ball(root, "MonitorBack", Vector3.new(3.4, 2.6, 1.4), mcf * CFrame.new(0, 0, 0.85), Color3.fromRGB(24, 24, 28), Enum.Material.SmoothPlastic)
-	local screen = newPart({Name = "MonitorScreen", Size = Vector3.new(3.55, 2.25, 0.12),
-		CFrame = mcf * CFrame.new(0, 0, -0.68), Color = Color3.fromRGB(6, 18, 10),
-		Material = Enum.Material.Neon, Parent = root, CanCollide = false, CastShadow = false})
-	for _, dx in ipairs({-1.68, 1.68}) do
-		for _, dy in ipairs({-1.03, 1.03}) do
-			ball(root, "ScreenCorner", Vector3.new(0.5, 0.5, 0.5), mcf * CFrame.new(dx, dy, -0.66), Color3.fromRGB(30, 30, 34))
+	-- ============================================================
+	-- LUMINARIA CIRURGICA ARTICULADA (2 bracos, cabecote, 8 poderes)
+	-- ============================================================
+	do
+		local lx, lz = 0, -1.8
+		pbox("SurgMountPlate", Vector3.new(2.4, 0.22, 2.4), CFrame.new(lx, 24.88, lz), DARK)
+		boltsAt("SurgMountBolt", {
+			Vector3.new(lx - 0.95, 24.74, lz - 0.95), Vector3.new(lx + 0.95, 24.74, lz - 0.95),
+			Vector3.new(lx - 0.95, 24.74, lz + 0.95), Vector3.new(lx + 0.95, 24.74, lz + 0.95),
+		}, 0.18, 0.14)
+		-- braco 1: do teto para tras
+		pbox("SurgArm1", Vector3.new(0.5, 0.34, 2.7), CFrame.new(lx, 24.3, lz - 1.3), Color3.fromRGB(58, 58, 64))
+		vcyl(root, "SurgElbow1", 0.62, 0.62, Vector3.new(lx, 24.3, lz - 2.65), Color3.fromRGB(44, 44, 50), Enum.Material.Metal)
+		boltsAt("SurgElbow1Bolt", {Vector3.new(lx - 0.34, 24.3, lz - 2.65), Vector3.new(lx + 0.34, 24.3, lz - 2.65)}, 0.2, 0.12)
+		-- braco 2: do cotovelo ate o cabecote
+		segBetween("SurgArm2", Vector3.new(lx, 24.3, lz - 2.65), Vector3.new(lx, 23.45, lz - 0.55), 0.34,
+			Color3.fromRGB(58, 58, 64), Enum.Material.Metal)
+		pball("SurgJointTop", Vector3.new(0.86, 0.86, 0.86), CFrame.new(lx, 23.45, lz - 0.55), Color3.fromRGB(70, 70, 76), Enum.Material.Metal)
+		-- cabecote
+		pball("SurgDome", Vector3.new(5.7, 1.15, 5.7), CFrame.new(lx, 23.12, lz), Color3.fromRGB(60, 60, 66), Enum.Material.Metal, nil, 0.08)
+		vcyl(root, "SurgHousing", 0.6, 5.35, Vector3.new(lx, 22.9, lz), Color3.fromRGB(52, 52, 58), Enum.Material.Metal)
+		vcyl(root, "SurgRimHi", 0.1, 5.5, Vector3.new(lx, 22.62, lz), Color3.fromRGB(96, 96, 104), Enum.Material.Metal)
+		vcyl(root, "SurgReflector", 0.16, 4.7, Vector3.new(lx, 22.55, lz), Color3.fromRGB(206, 208, 204), Enum.Material.Metal)
+		vcyl(root, "SurgLensRing", 0.1, 3.6, Vector3.new(lx, 22.45, lz), Color3.fromRGB(84, 84, 90), Enum.Material.Metal)
+		local lens = vcyl(root, "SurgicalLens", 0.14, 3.0, Vector3.new(lx, 22.38, lz), Color3.fromRGB(255, 244, 222), Enum.Material.Neon)
+		-- 8 poderes de luz com refletor e bulbo
+		for i = 0, 7 do
+			local a = math.rad(i * 45)
+			local px, pz2 = lx + math.cos(a) * 1.82, lz + math.sin(a) * 1.82
+			vcyl(root, "SurgPodRefl" .. i, 0.16, 0.82, Vector3.new(px, 22.5, pz2), Color3.fromRGB(176, 178, 176), Enum.Material.Metal)
+			pball("SurgBulb" .. i, Vector3.new(0.46, 0.3, 0.46), CFrame.new(px, 22.38, pz2), Color3.fromRGB(255, 249, 232), Enum.Material.Neon)
 		end
-	end
-	-- botoes/knobs no painel de baixo
-	for i, dx in ipairs({-1.2, -0.7, 0.9, 1.35}) do
-		ball(root, "Knob" .. i, Vector3.new(0.3, 0.3, 0.3), mcf * CFrame.new(dx, -1.42, -0.72), Color3.fromRGB(56, 56, 62))
-	end
-	ball(root, "MonitorLed", Vector3.new(0.24, 0.24, 0.24), mcf * CFrame.new(0.45, -1.42, -0.76), Color3.fromRGB(90, 255, 150), Enum.Material.Neon)
-	ball(root, "MonitorJoint", Vector3.new(0.9, 0.9, 0.9), CFrame.new(-13.3, 5.2, -4.1), Color3.fromRGB(50, 50, 56), pipeMat)
-	vcyl(root, "MonitorPole", 5.0, 0.3, Vector3.new(-13.3, 2.6, -4.1), Color3.fromRGB(42, 42, 46), pipeMat)
-	vcyl(root, "MonitorBase", 0.3, 2.7, Vector3.new(-13.3, 0.18, -4.1), Color3.fromRGB(36, 36, 40), pipeMat)
-
-	local sg = Instance.new("SurfaceGui")
-	sg.Face = Enum.NormalId.Front
-	sg.CanvasSize = Vector2.new(355, 225)
-	sg.LightInfluence = 0
-	sg.Parent = screen
-	local bg = Instance.new("Frame")
-	bg.Size = UDim2.fromScale(1, 1)
-	bg.BackgroundColor3 = Color3.fromRGB(4, 14, 8)
-	bg.BorderSizePixel = 0
-	bg.Parent = sg
-	for i = 1, 4 do
-		local scan = Instance.new("Frame")
-		scan.Size = UDim2.new(1, 0, 0, 1)
-		scan.Position = UDim2.new(0, 0, 0.22 * i, 0)
-		scan.BackgroundColor3 = Color3.fromRGB(20, 70, 40)
-		scan.BackgroundTransparency = 0.5
-		scan.BorderSizePixel = 0
-		scan.Parent = bg
-	end
-	local ecg = Instance.new("Frame")
-	ecg.Size = UDim2.fromOffset(285, 6)
-	ecg.Position = UDim2.fromOffset(35, 112)
-	ecg.BackgroundColor3 = Color3.fromRGB(90, 255, 150)
-	ecg.BorderSizePixel = 0
-	ecg.Parent = sg
-	world.ecgFrame = ecg
-	world.lastPulse = 58
-	local bpm = Instance.new("TextLabel")
-	bpm.Size = UDim2.fromOffset(140, 26)
-	bpm.Position = UDim2.fromOffset(12, 8)
-	bpm.BackgroundTransparency = 1
-	bpm.Font = Enum.Font.Code
-	bpm.TextSize = 20
-	bpm.TextColor3 = Color3.fromRGB(120, 255, 170)
-	bpm.TextXAlignment = Enum.TextXAlignment.Left
-	bpm.Text = "BPM 58"
-	bpm.Parent = sg
-	world.bpmLabel = bpm
-	local ml = Instance.new("PointLight")
-	ml.Color = Color3.fromRGB(70, 255, 140)
-	ml.Brightness = 1.1
-	ml.Range = 18
-	ml.Parent = screen
-	table.insert(world.monitorLights, ml)
-
-	-- carrinho de instrumentos redondo (bandeja circular + rodinhas)
-	local tx, tz = 10.5, -6.5
-	vcyl(root, "TrolleyTop", 0.34, 4.6, Vector3.new(tx, 4.1, tz), Color3.fromRGB(70, 74, 78), pipeMat)
-	vcyl(root, "TrolleyLip", 0.16, 4.9, Vector3.new(tx, 3.98, tz), Color3.fromRGB(50, 54, 58), pipeMat)
-	vcyl(root, "TrolleyShelf", 0.24, 3.6, Vector3.new(tx, 2.15, tz), Color3.fromRGB(58, 62, 66), pipeMat)
-	for i = 0, 3 do
-		local a = math.rad(45 + i * 90)
-		local lx, lz = tx + math.cos(a) * 1.75, tz + math.sin(a) * 1.75
-		vcyl(root, "TrolleyLeg" .. i, 3.55, 0.24, Vector3.new(lx, 2.05, lz), Color3.fromRGB(46, 50, 54), pipeMat)
-		ball(root, "TrolleyWheel" .. i, Vector3.new(0.62, 0.62, 0.62), CFrame.new(lx, 0.38, lz), Color3.fromRGB(18, 18, 20), Enum.Material.SmoothPlastic)
-	end
-	for i = 0, 11 do
-		local a = math.rad(i * 30)
-		ball(root, "TrolleyBead" .. i, Vector3.new(0.2, 0.2, 0.2),
-			CFrame.new(tx + math.cos(a) * 2.28, 4.26, tz + math.sin(a) * 2.28), Color3.fromRGB(120, 124, 128), pipeMat)
-	end
-	-- instrumentos de enfeite na bandeja (arredondados)
-	cyl(root, "TraySyringe", 1.5, 0.24, CFrame.new(tx - 1.0, 4.42, tz - 0.35) * CFrame.Angles(0, math.rad(25), 0), Color3.fromRGB(170, 220, 235), Enum.Material.SmoothPlastic)
-	cyl(root, "TrayNeedle", 0.8, 0.06, CFrame.new(tx - 0.25, 4.42, tz - 0.7) * CFrame.Angles(0, math.rad(25), 0), Color3.fromRGB(210, 210, 215), pipeMat)
-	ball(root, "TrayPlunger", Vector3.new(0.3, 0.3, 0.3), CFrame.new(tx - 1.8, 4.42, tz - 0.02), Color3.fromRGB(120, 190, 210))
-	cyl(root, "TrayMirrorHandle", 1.3, 0.18, CFrame.new(tx + 0.9, 4.4, tz + 0.55) * CFrame.Angles(0, math.rad(-30), 0), Color3.fromRGB(190, 195, 200), pipeMat)
-	vcyl(root, "TrayMirrorHead", 0.12, 0.85, Vector3.new(tx + 0.35, 4.42, tz + 0.85), Color3.fromRGB(210, 225, 240), pipeMat)
-	cyl(root, "TrayDrillBody", 1.15, 0.38, CFrame.new(tx + 0.2, 4.42, tz - 0.55) * CFrame.Angles(0, math.rad(-65), 0), Color3.fromRGB(230, 160, 80), Enum.Material.SmoothPlastic)
-	cyl(root, "TrayDrillBit", 0.7, 0.09, CFrame.new(tx + 0.78, 4.42, tz - 0.32) * CFrame.Angles(0, math.rad(-65), 0), Color3.fromRGB(200, 200, 205), pipeMat)
-
-	-- suporte de soro (bolsa arredondada translucida)
-	local ix, iz = -7.2, -8.6
-	vcyl(root, "IvBase", 0.24, 1.9, Vector3.new(ix, 0.14, iz), Color3.fromRGB(50, 52, 56), pipeMat)
-	vcyl(root, "IvPole", 5.8, 0.16, Vector3.new(ix, 3.1, iz), Color3.fromRGB(72, 76, 80), pipeMat)
-	ball(root, "IvTop", Vector3.new(0.42, 0.42, 0.42), CFrame.new(ix, 6.05, iz), Color3.fromRGB(90, 94, 98), pipeMat)
-	cyl(root, "IvHook", 0.9, 0.1, CFrame.new(ix + 0.42, 6.0, iz), Color3.fromRGB(90, 94, 98), pipeMat)
-	ball(root, "IvBag", Vector3.new(1.15, 1.75, 0.6), CFrame.new(ix + 0.85, 5.15, iz), Color3.fromRGB(120, 200, 150), Enum.Material.Glass, 0.25)
-	vcyl(root, "IvDrip", 0.45, 0.34, Vector3.new(ix + 0.85, 4.15, iz), Color3.fromRGB(180, 240, 200), Enum.Material.Glass, 0.3)
-	for i = 0, 3 do
-		ball(root, "IvTube" .. i, Vector3.new(0.12, 0.12, 0.12),
-			CFrame.new(ix + 0.85 - i * 0.18, 3.85 - i * 0.55, iz + i * 0.12), Color3.fromRGB(190, 230, 205), Enum.Material.SmoothPlastic, 0.3)
+		-- alca esteril central + botao lateral + cabo
+		vcyl(root, "SurgHandleStem", 0.55, 0.26, Vector3.new(lx, 22.05, lz), Color3.fromRGB(72, 72, 78), Enum.Material.Metal)
+		pball("SurgHandleKnob", Vector3.new(0.62, 0.42, 0.62), CFrame.new(lx, 21.72, lz), Color3.fromRGB(92, 92, 98), Enum.Material.Metal)
+		cyl(root, "SurgAdjustKnob", 0.5, 0.38, CFrame.new(lx + 2.95, 22.9, lz), Color3.fromRGB(120, 120, 126), Enum.Material.Metal)
+		cableRun("SurgCable", Vector3.new(lx + 0.45, 24.4, lz - 1.2), Vector3.new(lx + 0.55, 23.25, lz + 0.2), 0.45, 6, 0.14,
+			Color3.fromRGB(20, 20, 22), Enum.Material.SmoothPlastic)
+		-- haste do foco sem rotacao (cilindro girado apontaria para o lado)
+		local spotHost = newPart({Name = "SurgSpotHost", Size = Vector3.new(0.12, 0.12, 0.12),
+			CFrame = CFrame.new(lx, 22.36, lz), Color = Color3.fromRGB(255, 244, 222),
+			Material = Enum.Material.SmoothPlastic, Parent = root, CanCollide = false, CastShadow = false})
+		spotHost.Transparency = 1
+		local spot = Instance.new("SpotLight")
+		spot.Angle = 86
+		spot.Range = 48
+		spot.Brightness = 2.9
+		spot.Color = Color3.fromRGB(255, 242, 218)
+		spot.Face = Enum.NormalId.Bottom
+		spot.Shadows = true
+		spot.Parent = spotHost
+		table.insert(world.lights, {light = spot, base = 2.9, bar = lens, flicker = 0})
 	end
 
-	-- ventilacoes redondas nas paredes laterais (grade de barras)
+	-- ============================================================
+	-- MONITOR CARDIACO CRT (gabinete, moldura, botoes, pedestal, cabos)
+	-- ============================================================
+	do
+		local mcf = CFrame.lookAt(Vector3.new(-13.5, 6.2, -4.5), Vector3.new(0, 6.4, -11.4))
+		-- gabinete
+		pbox("MonitorBody", Vector3.new(5.2, 3.9, 1.5), mcf, Color3.fromRGB(38, 38, 42))
+		pbox("MonitorBack", Vector3.new(3.9, 3.0, 1.6), mcf * CFrame.new(0, 0.1, 0.95), Color3.fromRGB(30, 30, 34))
+		pbox("MonitorNeck", Vector3.new(2.8, 2.1, 1.4), mcf * CFrame.new(0, 0.15, 1.85), Color3.fromRGB(26, 26, 30))
+		-- moldura da tela (4 barras) + cantos, projetada a frente do gabinete
+		pbox("MonBezelT", Vector3.new(5.1, 0.46, 0.24), mcf * CFrame.new(0, 1.74, -0.80), Color3.fromRGB(62, 62, 68))
+		pbox("MonBezelB", Vector3.new(5.1, 0.46, 0.24), mcf * CFrame.new(0, -0.90, -0.80), Color3.fromRGB(62, 62, 68))
+		pbox("MonBezelL", Vector3.new(0.5, 3.1, 0.24), mcf * CFrame.new(-2.06, 0.42, -0.80), Color3.fromRGB(62, 62, 68))
+		pbox("MonBezelR", Vector3.new(0.5, 3.1, 0.24), mcf * CFrame.new(2.06, 0.42, -0.80), Color3.fromRGB(62, 62, 68))
+		for _, c in ipairs({{-2.06, 1.74}, {2.06, 1.74}, {-2.06, -0.90}, {2.06, -0.90}}) do
+			pball("MonCorner", Vector3.new(0.62, 0.62, 0.44), mcf * CFrame.new(c[1], c[2], -0.80), Color3.fromRGB(70, 70, 76))
+		end
+		-- tela CRT (fundo + vidro) na frente do gabinete
+		local screen = newPart({Name = "MonitorScreen", Size = Vector3.new(3.42, 2.12, 0.12),
+			CFrame = mcf * CFrame.new(0, 0.42, -0.82), Color = Color3.fromRGB(6, 18, 10),
+			Material = Enum.Material.Neon, Parent = root, CanCollide = false, CastShadow = false})
+		pbox("MonGlass", Vector3.new(3.54, 2.24, 0.08), mcf * CFrame.new(0, 0.42, -0.90), Color3.fromRGB(120, 190, 150),
+			Enum.Material.Glass, 0.88, 0.35).CanQuery = false
+		-- painel de controle inferior (na frente do gabinete, abaixo da moldura)
+		pbox("MonPanel", Vector3.new(4.78, 0.62, 0.26), mcf * CFrame.new(0, -1.52, -0.82), Color3.fromRGB(48, 48, 54))
+		for i, dx in ipairs({-1.95, -1.45, -0.95, 1.55, 1.95}) do
+			cyl(root, "Knob" .. i, 0.22, 0.34, mcf * CFrame.new(dx, -1.52, -0.98) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(70, 70, 76), Enum.Material.Metal)
+		end
+		for i, b in ipairs({{-0.42, Color3.fromRGB(180, 52, 44)}, {-0.05, Color3.fromRGB(190, 150, 40)}, {0.32, Color3.fromRGB(70, 170, 90)}}) do
+			pbox("MonBtn" .. i, Vector3.new(0.26, 0.18, 0.12), mcf * CFrame.new(b[1], -1.52, -0.98), b[2], Enum.Material.SmoothPlastic)
+		end
+		pball("MonitorLed", Vector3.new(0.2, 0.2, 0.12), mcf * CFrame.new(0.86, -1.42, -0.97), Color3.fromRGB(90, 255, 150), Enum.Material.Neon)
+		pbox("MonBadge", Vector3.new(0.95, 0.2, 0.06), mcf * CFrame.new(-1.45, -1.40, -0.97), Color3.fromRGB(140, 140, 148), Enum.Material.SmoothPlastic)
+		-- grade de ventilacao atras
+		for i = 0, 7 do
+			pbox("MonVent" .. i, Vector3.new(0.08, 1.6, 0.08), mcf * CFrame.new(-1.2 + i * 0.34, 0.5, 1.78), Color3.fromRGB(14, 14, 16), Enum.Material.SmoothPlastic)
+		end
+		-- pedestal: coluna, clamp, estrela de 5 pes com rodinhas
+		pball("MonitorJoint", Vector3.new(0.8, 0.8, 0.8), CFrame.new(-13.4, 4.15, -4.2), Color3.fromRGB(56, 56, 62), Enum.Material.Metal)
+		vcyl(root, "MonitorPole", 3.9, 0.28, Vector3.new(-13.4, 2.15, -4.2), Color3.fromRGB(64, 64, 70), Enum.Material.Metal)
+		vcyl(root, "MonitorCollar", 0.22, 0.42, Vector3.new(-13.4, 3.2, -4.2), Color3.fromRGB(94, 94, 100), Enum.Material.Metal)
+		cyl(root, "MonitorClamp", 0.36, 0.16, CFrame.new(-13.0, 3.2, -4.2), Color3.fromRGB(128, 128, 136), Enum.Material.Metal)
+		vcyl(root, "MonitorHub", 0.3, 1.0, Vector3.new(-13.4, 0.32, -4.2), Color3.fromRGB(54, 54, 60), Enum.Material.Metal)
+		for i = 0, 4 do
+			local a = math.rad(i * 72 + 12)
+			local dx, dz = math.cos(a), math.sin(a)
+			local leg = pbox("MonitorLeg" .. i, Vector3.new(2.2, 0.16, 0.34),
+				CFrame.new(-13.4 + dx * 1.15, 0.2, -4.2 + dz * 1.15) * CFrame.Angles(0, -a, 0), Color3.fromRGB(54, 54, 60))
+			leg.CastShadow = false
+			pball("MonitorCaster" .. i, Vector3.new(0.3, 0.3, 0.3),
+				CFrame.new(-13.4 + dx * 2.2, 0.15, -4.2 + dz * 2.2), Color3.fromRGB(18, 18, 20), Enum.Material.SmoothPlastic)
+		end
+		cableRun("MonCableA", mcf * Vector3.new(1.4, -1.9, 0.9), Vector3.new(-12.2, 0.12, -3.2), 0.9, 8, 0.14,
+			Color3.fromRGB(16, 16, 18), Enum.Material.SmoothPlastic)
+		cableRun("MonCableB", mcf * Vector3.new(-1.5, -1.9, 0.9), Vector3.new(-15.2, 0.1, -2.0), 1.1, 8, 0.1,
+			Color3.fromRGB(40, 44, 40), Enum.Material.SmoothPlastic)
+
+		local sg = Instance.new("SurfaceGui")
+		sg.Face = Enum.NormalId.Front
+		sg.CanvasSize = Vector2.new(355, 225)
+		sg.LightInfluence = 0
+		sg.Parent = screen
+		local bg = Instance.new("Frame")
+		bg.Size = UDim2.fromScale(1, 1)
+		bg.BackgroundColor3 = Color3.fromRGB(4, 14, 8)
+		bg.BorderSizePixel = 0
+		bg.Parent = sg
+		for i = 1, 4 do
+			local scan = Instance.new("Frame")
+			scan.Size = UDim2.new(1, 0, 0, 1)
+			scan.Position = UDim2.new(0, 0, 0.22 * i, 0)
+			scan.BackgroundColor3 = Color3.fromRGB(20, 70, 40)
+			scan.BackgroundTransparency = 0.5
+			scan.BorderSizePixel = 0
+			scan.Parent = bg
+		end
+		local ecg = Instance.new("Frame")
+		ecg.Size = UDim2.fromOffset(285, 6)
+		ecg.Position = UDim2.fromOffset(35, 112)
+		ecg.BackgroundColor3 = Color3.fromRGB(90, 255, 150)
+		ecg.BorderSizePixel = 0
+		ecg.Parent = sg
+		world.ecgFrame = ecg
+		world.lastPulse = 58
+		local bpm = Instance.new("TextLabel")
+		bpm.Size = UDim2.fromOffset(140, 26)
+		bpm.Position = UDim2.fromOffset(12, 8)
+		bpm.BackgroundTransparency = 1
+		bpm.Font = Enum.Font.Code
+		bpm.TextSize = 20
+		bpm.TextColor3 = Color3.fromRGB(120, 255, 170)
+		bpm.TextXAlignment = Enum.TextXAlignment.Left
+		bpm.Text = "BPM 58"
+		bpm.Parent = sg
+		world.bpmLabel = bpm
+		local ml = Instance.new("PointLight")
+		ml.Color = Color3.fromRGB(70, 255, 140)
+		ml.Brightness = 1.1
+		ml.Range = 18
+		ml.Parent = screen
+		table.insert(world.monitorLights, ml)
+	end
+
+	-- ============================================================
+	-- CARRINHO DE INSTRUMENTOS (inox, gavetas, rodizios, bandeja)
+	-- ============================================================
+	do
+		local tx, tz = 10.5, -6.5
+		-- bandeja superior com borda
+		pbox("TrolleyTop", Vector3.new(5.0, 0.16, 3.0), CFrame.new(tx, 4.2, tz), Color3.fromRGB(120, 124, 128), Enum.Material.DiamondPlate)
+		pbox("TrolleyLipF", Vector3.new(5.1, 0.2, 0.14), CFrame.new(tx, 4.36, tz - 1.5), STEEL)
+		pbox("TrolleyLipB", Vector3.new(5.1, 0.2, 0.14), CFrame.new(tx, 4.36, tz + 1.5), STEEL)
+		pbox("TrolleyLipL", Vector3.new(0.14, 0.2, 3.1), CFrame.new(tx - 2.5, 4.36, tz), STEEL)
+		pbox("TrolleyLipR", Vector3.new(0.14, 0.2, 3.1), CFrame.new(tx + 2.5, 4.36, tz), STEEL)
+		-- gavetas
+		pbox("TrolleyDrawers", Vector3.new(4.5, 1.15, 2.5), CFrame.new(tx, 3.55, tz), Color3.fromRGB(74, 78, 82))
+		for d = 0, 1 do
+			local y = 3.3 + d * 0.54
+			pbox("TrolleyDrawer" .. d, Vector3.new(4.36, 0.46, 0.1), CFrame.new(tx, y, tz - 1.29), Color3.fromRGB(92, 96, 100))
+			cyl(root, "TrolleyHandle" .. d, 1.8, 0.1, CFrame.new(tx, y - 0.02, tz - 1.42), STEEL_L, Enum.Material.Metal)
+			for _, dx in ipairs({-0.82, 0.82}) do
+				cyl(root, "TrolleyHandlePost" .. d, 0.14, 0.09, CFrame.new(tx + dx, y - 0.02, tz - 1.37) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(130, 134, 140), Enum.Material.Metal)
+			end
+		end
+		-- prateleiras
+		pbox("TrolleyShelfMid", Vector3.new(4.7, 0.14, 2.8), CFrame.new(tx, 2.55, tz), Color3.fromRGB(96, 100, 104))
+		pbox("TrolleyShelfLow", Vector3.new(4.7, 0.14, 2.8), CFrame.new(tx, 1.35, tz), Color3.fromRGB(96, 100, 104))
+		for _, s in ipairs({{-1, -1}, {1, -1}, {-1, 1}, {1, 1}}) do
+			pbox("TrolleyPost", Vector3.new(0.2, 4.0, 0.2),
+				CFrame.new(tx + s[1] * 2.36, 2.25, tz + s[2] * 1.36), Color3.fromRGB(110, 114, 118))
+			-- rodizio: chapa + garfo + roda + cubo
+			local wx, wz = tx + s[1] * 2.36, tz + s[2] * 1.36
+			pbox("TrolleyCasterPlate", Vector3.new(0.5, 0.1, 0.5), CFrame.new(wx, 0.62, wz), Color3.fromRGB(84, 88, 92))
+			for _, dz in ipairs({-0.16, 0.16}) do
+				pbox("TrolleyFork", Vector3.new(0.34, 0.34, 0.06), CFrame.new(wx, 0.36, wz + dz), Color3.fromRGB(96, 100, 104))
+			end
+			cyl(root, "TrolleyWheel", 0.3, 0.86, CFrame.new(wx, 0.43, wz), Color3.fromRGB(22, 22, 24), Enum.Material.SmoothPlastic)
+			cyl(root, "TrolleyWheelHub", 0.36, 0.34, CFrame.new(wx, 0.43, wz), Color3.fromRGB(140, 144, 150), Enum.Material.Metal)
+		end
+		-- barra de empurrar
+		for _, dx in ipairs({-2.2, 2.2}) do
+			vcyl(root, "TrolleyPushPost", 0.75, 0.12, Vector3.new(tx + dx, 4.62, tz + 1.5), STEEL)
+		end
+		cyl(root, "TrolleyPushBar", 4.7, 0.16, CFrame.new(tx, 4.98, tz + 1.5), STEEL_L, Enum.Material.Metal)
+		-- bandeja de inox + cuba rins
+		pbox("TrolleyInoxTray", Vector3.new(2.9, 0.07, 1.9), CFrame.new(tx - 0.85, 4.34, tz), Color3.fromRGB(150, 154, 160), Enum.Material.Metal, nil, 0.25)
+		pbox("TrolleyInoxTrayLipF", Vector3.new(2.94, 0.12, 0.06), CFrame.new(tx - 0.85, 4.39, tz - 0.95), Color3.fromRGB(178, 182, 188))
+		pbox("TrolleyInoxTrayLipB", Vector3.new(2.94, 0.12, 0.06), CFrame.new(tx - 0.85, 4.39, tz + 0.95), Color3.fromRGB(178, 182, 188))
+		vcyl(root, "TrolleyKidneyDish", 0.16, 1.25, Vector3.new(tx + 1.75, 4.46, tz + 0.7), Color3.fromRGB(156, 160, 166), Enum.Material.Metal)
+		vcyl(root, "TrolleyKidneyDishIn", 0.12, 1.0, Vector3.new(tx + 1.75, 4.52, tz + 0.7), Color3.fromRGB(70, 74, 78), Enum.Material.Metal)
+		-- instrumentos na bandeja: bisturi, tesoura, pinça, seringa, frascos
+		local ty = 4.42
+		pbox("TrayScalpelHandle", Vector3.new(0.85, 0.055, 0.13), CFrame.new(tx - 1.5, ty, tz - 0.3) * CFrame.Angles(0, math.rad(18), 0), Color3.fromRGB(150, 154, 160), Enum.Material.Metal, nil, 0.3)
+		pbox("TrayScalpelBlade", Vector3.new(0.36, 0.03, 0.1), CFrame.new(tx - 0.92, ty + 0.01, tz - 0.47) * CFrame.Angles(0, math.rad(-8), 0), Color3.fromRGB(214, 218, 224), Enum.Material.Metal, nil, 0.5)
+		for i, s in ipairs({{-1, 0.0}, {1, 0.06}}) do
+			pbox("TrayScissorBlade" .. i, Vector3.new(0.9, 0.04, 0.1), CFrame.new(tx - 0.4, ty, tz + 0.25 + s[2] * 0.4) * CFrame.Angles(0, math.rad(s[1] * 8), 0), Color3.fromRGB(190, 194, 200), Enum.Material.Metal, nil, 0.35)
+		end
+		for i = 0, 1 do
+			cyl(root, "TrayScissorRing" .. i, 0.1, 0.22, CFrame.new(tx + 0.15, ty, tz + 0.12 + i * 0.26), Color3.fromRGB(170, 174, 180), Enum.Material.Metal)
+		end
+		-- seringa de enfeite
+		cyl(root, "TraySyringe", 0.85, 0.2, CFrame.new(tx + 0.55, ty + 0.03, tz - 0.45) * CFrame.Angles(0, math.rad(25), 0), Color3.fromRGB(196, 226, 240), Enum.Material.Glass, 0.35)
+		cyl(root, "TraySyringeLiquid", 0.45, 0.15, CFrame.new(tx + 0.42, ty + 0.03, tz - 0.39) * CFrame.Angles(0, math.rad(25), 0), Color3.fromRGB(96, 206, 246), Enum.Material.Neon)
+		cyl(root, "TrayNeedle", 0.5, 0.045, CFrame.new(tx + 1.06, ty + 0.03, tz - 0.68) * CFrame.Angles(0, math.rad(25), 0), Color3.fromRGB(214, 218, 224), Enum.Material.Metal)
+		pbox("TrayPlungerRod", Vector3.new(0.42, 0.05, 0.05), CFrame.new(tx + 0.05, ty + 0.03, tz - 0.27) * CFrame.Angles(0, math.rad(25), 0), Color3.fromRGB(228, 232, 238))
+		-- frascos de anestesico com tampa e rotulo
+		for i, f in ipairs({{0.95, -0.05, Color3.fromRGB(120, 196, 160)}, {1.3, 0.3, Color3.fromRGB(230, 190, 90)}, {0.75, 0.55, Color3.fromRGB(170, 110, 200)}}) do
+			local fx, fz = tx + f[1], tz + f[2]
+			vcyl(root, "TrayVial" .. i, 0.42, 0.24, Vector3.new(fx, ty + 0.19, fz), Color3.fromRGB(206, 222, 214), Enum.Material.Glass, 0.35)
+			vcyl(root, "TrayVialLiquid" .. i, 0.26, 0.18, Vector3.new(fx, ty + 0.13, fz), f[3], Enum.Material.SmoothPlastic)
+			vcyl(root, "TrayVialCap" .. i, 0.12, 0.26, Vector3.new(fx, ty + 0.44, fz), STEEL_L, Enum.Material.Metal)
+			vcyl(root, "TrayVialLabel" .. i, 0.14, 0.245, Vector3.new(fx, ty + 0.2, fz), Color3.fromRGB(232, 230, 220), Enum.Material.SmoothPlastic)
+		end
+		-- caixas na prateleira de baixo: luvas e descarte
+		pbox("TrolleyGloveBox", Vector3.new(1.4, 0.5, 0.9), CFrame.new(tx - 1.0, 1.68, tz), Color3.fromRGB(60, 122, 150))
+		pbox("TrolleyGloveBoxLid", Vector3.new(1.44, 0.08, 0.94), CFrame.new(tx - 1.0, 1.95, tz), Color3.fromRGB(86, 152, 180))
+		pbox("TrolleyBioBox", Vector3.new(1.5, 0.75, 1.0), CFrame.new(tx + 1.0, 1.8, tz), Color3.fromRGB(190, 160, 40))
+		pbox("TrolleyBioBoxLid", Vector3.new(1.54, 0.1, 1.04), CFrame.new(tx + 1.0, 2.2, tz), Color3.fromRGB(160, 130, 26))
+		pbox("TrolleyBioStripe", Vector3.new(1.2, 0.2, 0.02), CFrame.new(tx + 1.0, 1.82, tz - 0.52), Color3.fromRGB(24, 22, 18), Enum.Material.SmoothPlastic)
+	end
+
+	-- ============================================================
+	-- SUPORTE DE SORO (estrela, haste telescopica, bolsa, equipo, tubo)
+	-- ============================================================
+	do
+		local ivx, ivz = -7.2, -8.6
+		vcyl(root, "IvHub", 0.24, 0.6, Vector3.new(ivx, 0.3, ivz), Color3.fromRGB(56, 58, 62), Enum.Material.Metal)
+		for i = 0, 4 do
+			local a = math.rad(i * 72 + 30)
+			local dx, dz = math.cos(a), math.sin(a)
+			pbox("IvFoot" .. i, Vector3.new(1.9, 0.14, 0.28),
+				CFrame.new(ivx + dx * 0.95, 0.16, ivz + dz * 0.95) * CFrame.Angles(0, -a, 0), Color3.fromRGB(60, 62, 66))
+			pball("IvCaster" .. i, Vector3.new(0.26, 0.26, 0.26), CFrame.new(ivx + dx * 1.85, 0.14, ivz + dz * 1.85),
+				Color3.fromRGB(20, 20, 22), Enum.Material.SmoothPlastic)
+		end
+		vcyl(root, "IvPoleLower", 3.1, 0.16, Vector3.new(ivx, 1.75, ivz), Color3.fromRGB(86, 90, 94), Enum.Material.Metal)
+		vcyl(root, "IvClampCollar", 0.26, 0.28, Vector3.new(ivx, 3.32, ivz), Color3.fromRGB(120, 124, 130), Enum.Material.Metal)
+		cyl(root, "IvClampKnob", 0.3, 0.16, CFrame.new(ivx + 0.22, 3.32, ivz), Color3.fromRGB(44, 46, 50), Enum.Material.SmoothPlastic)
+		vcyl(root, "IvPoleUpper", 2.6, 0.11, Vector3.new(ivx, 4.65, ivz), Color3.fromRGB(150, 154, 160), Enum.Material.Metal)
+		pball("IvTop", Vector3.new(0.34, 0.34, 0.34), CFrame.new(ivx, 6.0, ivz), Color3.fromRGB(104, 108, 112), Enum.Material.Metal)
+		-- ganchos curvos
+		for _, s in ipairs({-1, 1}) do
+			segBetween("IvHookA" .. s, Vector3.new(ivx, 5.98, ivz), Vector3.new(ivx + s * 0.5, 6.02, ivz), 0.08, STEEL_L, Enum.Material.Metal)
+			segBetween("IvHookB" .. s, Vector3.new(ivx + s * 0.5, 6.02, ivz), Vector3.new(ivx + s * 0.72, 5.86, ivz), 0.08, STEEL_L, Enum.Material.Metal)
+			pball("IvHookTip" .. s, Vector3.new(0.13, 0.13, 0.13), CFrame.new(ivx + s * 0.74, 5.82, ivz), STEEL_L, Enum.Material.Metal)
+		end
+		-- bolsa: gancho, alca, casca translucida, liquido, rotulo, conector
+		local bx, by, bz = ivx + 0.72, 5.12, ivz
+		pbox("IvBagStrap", Vector3.new(0.08, 0.5, 0.08), CFrame.new(bx, 5.86, bz), Color3.fromRGB(206, 208, 204), Enum.Material.Fabric)
+		pball("IvBagShell", Vector3.new(1.32, 1.9, 0.68), CFrame.new(bx, by, bz), Color3.fromRGB(196, 216, 208), Enum.Material.Glass, 0.5, 0.2)
+		pball("IvBagLiquid", Vector3.new(1.08, 1.3, 0.5), CFrame.new(bx, by - 0.2, bz), Color3.fromRGB(96, 196, 150), Enum.Material.SmoothPlastic, 0.15)
+		pbox("IvBagLabel", Vector3.new(0.62, 0.36, 0.04), CFrame.new(bx, by + 0.42, bz - 0.3), Color3.fromRGB(236, 234, 226), Enum.Material.SmoothPlastic)
+		pbox("IvBagCrossA", Vector3.new(0.2, 0.06, 0.02), CFrame.new(bx - 0.14, by + 0.42, bz - 0.33), Color3.fromRGB(190, 50, 44), Enum.Material.SmoothPlastic)
+		pbox("IvBagCrossB", Vector3.new(0.06, 0.2, 0.02), CFrame.new(bx - 0.14, by + 0.42, bz - 0.33), Color3.fromRGB(190, 50, 44), Enum.Material.SmoothPlastic)
+		vcyl(root, "IvBagPort", 0.24, 0.16, Vector3.new(bx, 4.12, bz), Color3.fromRGB(206, 208, 212))
+		-- camara de gotejamento + clamp + equipo
+		vcyl(root, "IvDripShell", 0.62, 0.34, Vector3.new(bx, 3.68, bz), Color3.fromRGB(200, 220, 212), Enum.Material.Glass, 0.35, 0.15)
+		vcyl(root, "IvDripLevel", 0.22, 0.22, Vector3.new(bx, 3.52, bz), Color3.fromRGB(110, 208, 164), Enum.Material.Neon, 0.2)
+		pbox("IvRollerClamp", Vector3.new(0.28, 0.4, 0.2), CFrame.new(bx, 2.95, bz), Color3.fromRGB(206, 208, 212), Enum.Material.SmoothPlastic)
+		cableRun("IvLine", Vector3.new(bx, 3.37, bz), Vector3.new(bx + 0.9, 1.0, bz - 1.1), 0.7, 12, 0.09,
+			Color3.fromRGB(210, 236, 222), Enum.Material.Glass, 0.15)
+		vcyl(root, "IvNeedleHub", 0.26, 0.14, Vector3.new(bx + 0.9, 0.96, bz - 1.1), Color3.fromRGB(232, 232, 228), Enum.Material.SmoothPlastic)
+	end
+
+	-- ============================================================
+	-- VENTILACOES (moldura, aletas inclinadas, parafusos)
+	-- ============================================================
 	for _, side in ipairs({-1, 1}) do
 		for k = 0, 1 do
 			local vy = 15.5
 			local vz = 2 + k * 12
-			local vcx = side * 21.75
-			cyl(root, "Vent" .. side .. "_" .. k, 0.5, 4.6, CFrame.new(vcx, vy, vz) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(22, 22, 26), pipeMat)
-			for j = -1, 1 do
-				cyl(root, "VentBar" .. side .. "_" .. k .. "_" .. j, 4.3, 0.18, CFrame.new(vcx - side * 0.12, vy, vz + j * 1.1), Color3.fromRGB(64, 64, 70), pipeMat)
+			local vcx = side * 21.85
+			cyl(root, "VentFrame" .. side .. k, 0.34, 5.2, CFrame.new(vcx - side * 0.05, vy, vz) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(64, 66, 72), Enum.Material.Metal)
+			cyl(root, "Vent" .. side .. "_" .. k, 0.4, 4.6, CFrame.new(vcx - side * 0.12, vy, vz) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(12, 12, 14), Enum.Material.SmoothPlastic)
+			for j = -2, 2 do
+				local blade = pbox("VentBlade" .. side .. k .. j, Vector3.new(0.08, 4.2, 0.42),
+					CFrame.new(vcx - side * 0.2, vy, vz + j * 0.84) * CFrame.Angles(math.rad(32), 0, 0), Color3.fromRGB(82, 84, 90))
+				blade.CastShadow = false
+			end
+			pball("VentCore", Vector3.new(1.5, 0.5, 1.5), CFrame.new(vcx - side * 0.08, vy, vz) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(28, 28, 32), Enum.Material.Metal)
+			for _, q in ipairs({{-2.3, -2.3}, {2.3, -2.3}, {-2.3, 2.3}, {2.3, 2.3}}) do
+				cyl(root, "VentScrew", 0.1, 0.16, CFrame.new(vcx - side * 0.22, vy + q[1], vz + q[2]) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(120, 122, 128), Enum.Material.Metal)
 			end
 		end
 	end
 
-	-- plataforma redonda do dentista + spawn invisivel
-	vcyl(root, "Platform", 2.35, 10.4, Vector3.new(0, 1.12, -11.4), Color3.fromRGB(44, 44, 48), Enum.Material.DiamondPlate)
-	vcyl(root, "PlatformTrim", 0.16, 9.4, Vector3.new(0, 2.33, -11.4), Color3.fromRGB(64, 64, 70), pipeMat)
-	for i = 0, 15 do
-		local a = math.rad(i * 22.5)
-		ball(root, "PlatformStrip" .. i, Vector3.new(0.34, 0.14, 0.34),
-			CFrame.new(math.cos(a) * 4.95, 2.3, -11.4 + math.sin(a) * 4.95),
-			(i % 2 == 0) and Color3.fromRGB(190, 160, 40) or Color3.fromRGB(26, 26, 28))
+	-- ============================================================
+	-- PLATAFORMA DO DENTISTA (base, coluna, tampo, faixa, guarda-corpo)
+	-- ============================================================
+	do
+		local px, pz = 0, -10.3
+		local foot = vcyl(root, "PlatFoot", 0.22, 6.6, Vector3.new(px, 0.11, pz), Color3.fromRGB(40, 42, 46), Enum.Material.Metal)
+		foot.CanCollide = true
+		vcyl(root, "PlatColumn", 1.86, 2.9, Vector3.new(px, 1.12, pz), Color3.fromRGB(48, 50, 54), Enum.Material.Metal)
+		vcyl(root, "PlatKick", 0.34, 8.86, Vector3.new(px, 1.74, pz), Color3.fromRGB(34, 36, 40), Enum.Material.Metal)
+		vcyl(root, "PlatRim", 0.44, 9.16, Vector3.new(px, 2.03, pz), Color3.fromRGB(74, 78, 84), Enum.Material.Metal)
+		local top = vcyl(root, "Platform", 0.32, 9.0, Vector3.new(px, 2.14, pz), Color3.fromRGB(58, 60, 64), Enum.Material.DiamondPlate)
+		top.CanCollide = true
+		vcyl(root, "PlatTopInset", 0.08, 8.4, Vector3.new(px, 2.32, pz), Color3.fromRGB(70, 72, 76), Enum.Material.DiamondPlate)
+		-- parafusos do aro
+		for i = 0, 23 do
+			local a = math.rad(i * 15)
+			vcyl(root, "PlatBolt" .. i, 0.1, 0.2, Vector3.new(px + math.cos(a) * 4.32, 2.3, pz + math.sin(a) * 4.32),
+				Color3.fromRGB(128, 130, 136), Enum.Material.Metal)
+		end
+		-- faixa de alerta pontilhada na borda
+		for i = 0, 23 do
+			local a = math.rad(i * 15)
+			local c = (i % 2 == 0) and Color3.fromRGB(196, 164, 38) or Color3.fromRGB(22, 22, 24)
+			pbox("PlatStripe" .. i, Vector3.new(0.62, 0.08, 0.3),
+				CFrame.new(px + math.cos(a) * 4.44, 2.26, pz + math.sin(a) * 4.44) * CFrame.Angles(0, -a + math.rad(90), 0), c, Enum.Material.SmoothPlastic).CastShadow = false
+		end
+		-- guarda-corpo na metade de tras (lado da parede)
+		local posts = {}
+		for i = 0, 6 do
+			local a = math.rad(185 + i * 28.3)
+			local x, z = px + math.cos(a) * 4.3, pz + math.sin(a) * 4.3
+			vcyl(root, "PlatRailPost" .. i, 2.1, 0.12, Vector3.new(x, 3.36, z), Color3.fromRGB(150, 154, 160), Enum.Material.Metal)
+			pball("PlatRailCap" .. i, Vector3.new(0.22, 0.22, 0.22), CFrame.new(x, 4.44, z), Color3.fromRGB(176, 180, 186), Enum.Material.Metal)
+			posts[i + 1] = Vector3.new(x, 0, z)
+		end
+		for i = 1, #posts - 1 do
+			local a0, a1 = posts[i], posts[i + 1]
+			segBetween("PlatRailTop" .. i, Vector3.new(a0.X, 4.38, a0.Z), Vector3.new(a1.X, 4.38, a1.Z), 0.1, Color3.fromRGB(160, 164, 170), Enum.Material.Metal)
+			segBetween("PlatRailMid" .. i, Vector3.new(a0.X, 3.5, a0.Z), Vector3.new(a1.X, 3.5, a1.Z), 0.08, Color3.fromRGB(132, 136, 142), Enum.Material.Metal)
+		end
 	end
+
+	-- ============================================================
+	-- DETALHES DA SALA (vigas, juntas de parede, porta, extras)
+	-- ============================================================
+	do
+		local BEAM = Color3.fromRGB(36, 34, 32)
+		local BEAM_MAT = Enum.Material.CorrodedMetal
+		-- vigas I do teto (transversais no eixo X)
+		for i, z in ipairs({-9, 0, 9, 18, 27}) do
+			pbox("BeamFlange" .. i, Vector3.new(45.4, 0.24, 1.3), CFrame.new(0, 24.24, z), BEAM, BEAM_MAT)
+			pbox("BeamWeb" .. i, Vector3.new(45.4, 0.78, 0.18), CFrame.new(0, 24.74, z), BEAM, BEAM_MAT)
+			for k = -2, 2 do
+				pbox("BeamRib" .. i .. "_" .. k, Vector3.new(0.16, 0.5, 0.9), CFrame.new(k * 9.1, 24.6, z), Color3.fromRGB(48, 46, 44), BEAM_MAT)
+			end
+		end
+		-- vigas longitudinais (eixo Z)
+		for i, x in ipairs({-14, -6.5, 6.5, 14}) do
+			pbox("BeamLFlange" .. i, Vector3.new(1.1, 0.22, 47.4), CFrame.new(x, 24.32, 8), BEAM, BEAM_MAT)
+			pbox("BeamLWeb" .. i, Vector3.new(0.16, 0.6, 47.4), CFrame.new(x, 24.72, 8), BEAM, BEAM_MAT)
+		end
+		-- eletrocalha com feixes de cabos ao longo das paredes laterais
+		for _, side in ipairs({-1, 1}) do
+			local x = side * 20.6
+			pbox("Tray" .. side, Vector3.new(0.9, 0.12, 44), CFrame.new(x, 22.4, 8), Color3.fromRGB(56, 56, 60), Enum.Material.Metal)
+			for k, col in ipairs({Color3.fromRGB(20, 20, 22), Color3.fromRGB(70, 40, 34), Color3.fromRGB(28, 46, 60)}) do
+				segBetween("TrayCable" .. side .. k, Vector3.new(x + (k - 2) * 0.22, 22.52, -14), Vector3.new(x + (k - 2) * 0.22, 22.52, 30.5), 0.14, col, Enum.Material.SmoothPlastic)
+			end
+			for i, z in ipairs({-12, -4, 4, 12, 20, 28}) do
+				pbox("TrayBracket" .. side .. i, Vector3.new(0.8, 0.14, 0.5), CFrame.new(x + side * 0.2, 22.28, z), Color3.fromRGB(46, 46, 50))
+				vcyl(root, "TrayRod" .. side .. i, 1.6, 0.08, Vector3.new(x + side * 0.5, 23.1, z), Color3.fromRGB(46, 46, 50))
+			end
+		end
+		-- juntas verticais das paredes laterais e faixa horizontal
+		for _, side in ipairs({-1, 1}) do
+			local x = side * 21.76
+			for i = 0, 10 do
+				local z = -13 + i * 4.2
+				pbox("WallSeam" .. side .. "_" .. i, Vector3.new(0.08, 24.4, 0.24), CFrame.new(x, 12.5, z), Color3.fromRGB(34, 32, 30), Enum.Material.Concrete, nil, nil, root).CastShadow = false
+			end
+			pbox("WallBand" .. side, Vector3.new(0.1, 0.4, 47.4), CFrame.new(x - side * 0.01, 8.4, 8), Color3.fromRGB(38, 36, 34), Enum.Material.Metal, nil, nil, root).CastShadow = false
+			pbox("BaseBoardSide" .. side, Vector3.new(0.22, 1.1, 47.4), CFrame.new(side * 21.68, 0.62, 8), Color3.fromRGB(32, 30, 29), Enum.Material.Concrete, nil, nil, root).CastShadow = false
+		end
+		for i = 0, 10 do
+			local x = -21 + i * 4.2
+			pbox("FrontSeam" .. i, Vector3.new(0.24, 24.4, 0.08), CFrame.new(x, 12.5, -14.78), Color3.fromRGB(30, 28, 27), Enum.Material.Concrete, nil, nil, root).CastShadow = false
+		end
+		pbox("BaseBoardFront", Vector3.new(46, 1.1, 0.22), CFrame.new(0, 0.62, -14.72), Color3.fromRGB(32, 30, 29), Enum.Material.Concrete, nil, nil, root).CastShadow = false
+		-- tubulacao de teto com abracadeiras
+		cyl(root, "DuctA", 44, 0.7, CFrame.new(0, 23.6, -11.5), Color3.fromRGB(64, 62, 58), Enum.Material.CorrodedMetal)
+		cyl(root, "DuctB", 44, 0.45, CFrame.new(0, 23.35, -11.0), Color3.fromRGB(50, 58, 60), Enum.Material.Metal)
+		for i, x in ipairs({-18, -9, 0, 9, 18}) do
+			vcyl(root, "DuctClamp" .. i, 0.18, 0.95, Vector3.new(x, 23.6, -11.5), Color3.fromRGB(40, 40, 44), Enum.Material.Metal)
+			vcyl(root, "DuctClampB" .. i, 0.16, 0.68, Vector3.new(x + 3, 23.35, -11.0), Color3.fromRGB(40, 40, 44), Enum.Material.Metal)
+		end
+		-- porta de aco na parede do fundo
+		local dx0, dy0, dz0 = 12.5, 5.4, 30.6
+		pbox("DoorFrameL", Vector3.new(0.36, 9.4, 0.5), CFrame.new(dx0 - 2.9, 4.7, dz0), Color3.fromRGB(48, 46, 44), Enum.Material.CorrodedMetal)
+		pbox("DoorFrameR", Vector3.new(0.36, 9.4, 0.5), CFrame.new(dx0 + 2.9, 4.7, dz0), Color3.fromRGB(48, 46, 44), Enum.Material.CorrodedMetal)
+		pbox("DoorFrameT", Vector3.new(6.16, 0.36, 0.5), CFrame.new(dx0, 9.4, dz0), Color3.fromRGB(48, 46, 44), Enum.Material.CorrodedMetal)
+		pbox("DoorSlab", Vector3.new(5.44, 9.1, 0.24), CFrame.new(dx0, 4.55, dz0), Color3.fromRGB(52, 56, 58), Enum.Material.DiamondPlate)
+		pbox("DoorBrace", Vector3.new(5.0, 0.28, 0.12), CFrame.new(dx0, 4.55, dz0 - 0.18), Color3.fromRGB(40, 42, 44), Enum.Material.CorrodedMetal)
+		for _, q in ipairs({{-2.5, 1.1}, {2.5, 1.1}, {-2.5, 8.0}, {2.5, 8.0}, {0, 1.1}, {0, 8.0}}) do
+			pball("DoorRivet", Vector3.new(0.24, 0.24, 0.18), CFrame.new(dx0 + q[1], q[2], dz0 - 0.2), Color3.fromRGB(110, 112, 116), Enum.Material.Metal)
+		end
+		pbox("DoorHandlePlate", Vector3.new(0.8, 1.9, 0.16), CFrame.new(dx0 - 2.1, 4.6, dz0 - 0.2), Color3.fromRGB(110, 112, 116))
+		cyl(root, "DoorHandle", 0.6, 0.16, CFrame.new(dx0 - 2.1, 4.6, dz0 - 0.42), Color3.fromRGB(170, 172, 178), Enum.Material.Metal)
+		cyl(root, "DoorWheel", 0.2, 1.5, CFrame.new(dx0 + 0.4, 4.7, dz0 - 0.3) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(140, 50, 42), Enum.Material.Metal)
+		for k = 0, 3 do
+			cyl(root, "DoorWheelSpoke" .. k, 1.35, 0.1, CFrame.new(dx0 + 0.4, 4.7, dz0 - 0.3) * CFrame.Angles(0, math.rad(90), math.rad(k * 45)), Color3.fromRGB(140, 50, 42), Enum.Material.Metal)
+		end
+		for k = 0, 5 do
+			local c = (k % 2 == 0) and Color3.fromRGB(190, 158, 36) or Color3.fromRGB(24, 24, 24)
+			pbox("DoorStripe" .. k, Vector3.new(0.62, 0.5, 0.06), CFrame.new(dx0 - 2.25 + k * 0.9, 9.02, dz0 - 0.16) * CFrame.Angles(0, 0, math.rad(38)), c, Enum.Material.SmoothPlastic).CastShadow = false
+		end
+		-- armario de aço na parede esquerda
+		local cabX, cabZ = -20.35, 6.0
+		pbox("CabinetBody", Vector3.new(1.2, 6.2, 3.4), CFrame.new(cabX, 3.75, cabZ), Color3.fromRGB(66, 70, 72), Enum.Material.CorrodedMetal)
+		pbox("CabinetTop", Vector3.new(1.34, 0.14, 3.54), CFrame.new(cabX, 6.92, cabZ), Color3.fromRGB(88, 92, 94), Enum.Material.Metal)
+		for d = 0, 3 do
+			local y = 5.9 - d * 1.36
+			pbox("CabDrawer" .. d, Vector3.new(0.08, 1.2, 3.1), CFrame.new(cabX + 0.63, y, cabZ), Color3.fromRGB(82, 86, 88), Enum.Material.Metal)
+			cyl(root, "CabHandle" .. d, 1.8, 0.11, CFrame.new(cabX + 0.72, y, cabZ), STEEL_L, Enum.Material.Metal)
+			pbox("CabLabel" .. d, Vector3.new(0.03, 0.22, 0.6), CFrame.new(cabX + 0.68, y + 0.35, cabZ - 0.9), Color3.fromRGB(224, 220, 204), Enum.Material.SmoothPlastic, nil, nil, root).CastShadow = false
+		end
+		for _, z in ipairs({-1.0, 1.0}) do
+			pbox("CabFoot", Vector3.new(1.3, 0.5, 0.4), CFrame.new(cabX, 0.45, cabZ + z), Color3.fromRGB(48, 50, 54))
+		end
+		-- relogio de parede na parede direita
+		do
+			local cy, cz, cx = 14.2, 8.0, 21.66
+			cyl(root, "ClockRim", 0.26, 2.5, CFrame.new(cx, cy, cz) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(44, 44, 48), Enum.Material.Metal)
+			cyl(root, "ClockFace", 0.1, 2.2, CFrame.new(cx - 0.1, cy, cz) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(224, 220, 204), Enum.Material.SmoothPlastic)
+			for k = 0, 11 do
+				local a = math.rad(k * 30)
+				cyl(root, "ClockTick" .. k, 0.05, (k % 3 == 0) and 0.14 or 0.08,
+					CFrame.new(cx - 0.18, cy + math.cos(a) * 0.9, cz + math.sin(a) * 0.9) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(34, 34, 36), Enum.Material.SmoothPlastic)
+			end
+			pbox("ClockHandH", Vector3.new(0.05, 0.62, 0.1), CFrame.new(cx - 0.2, cy + 0.22, cz - 0.12) * CFrame.Angles(math.rad(35), 0, 0), Color3.fromRGB(26, 26, 28), Enum.Material.SmoothPlastic)
+			pbox("ClockHandM", Vector3.new(0.05, 0.9, 0.07), CFrame.new(cx - 0.22, cy - 0.33, cz + 0.2) * CFrame.Angles(math.rad(-48), 0, 0), Color3.fromRGB(26, 26, 28), Enum.Material.SmoothPlastic)
+			cyl(root, "ClockPin", 0.1, 0.18, CFrame.new(cx - 0.26, cy, cz) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(140, 50, 42), Enum.Material.Metal)
+		end
+		-- extintor na parede direita
+		do
+			local ex, ey, ez = 21.15, 6.4, -1.5
+			vcyl(root, "ExtBody", 1.7, 0.62, Vector3.new(ex, ey, ez), Color3.fromRGB(176, 42, 34), Enum.Material.Metal, nil)
+			pball("ExtTop", Vector3.new(0.6, 0.4, 0.6), CFrame.new(ex, ey + 0.92, ez), Color3.fromRGB(176, 42, 34), Enum.Material.Metal)
+			vcyl(root, "ExtValve", 0.26, 0.2, Vector3.new(ex, ey + 1.16, ez), Color3.fromRGB(60, 60, 64), Enum.Material.Metal)
+			pbox("ExtLever", Vector3.new(0.5, 0.08, 0.16), CFrame.new(ex, ey + 1.36, ez - 0.08), Color3.fromRGB(34, 34, 38))
+			cableRun("ExtHose", Vector3.new(ex, ey + 1.1, ez + 0.15), Vector3.new(ex, ey - 0.3, ez + 0.2), 0.55, 6, 0.12,
+				Color3.fromRGB(20, 20, 22), Enum.Material.SmoothPlastic)
+			pbox("ExtHorn", Vector3.new(0.2, 0.2, 0.62), CFrame.new(ex, ey - 0.42, ez + 0.42), Color3.fromRGB(28, 28, 32))
+			pbox("ExtBracket", Vector3.new(0.6, 0.14, 0.8), CFrame.new(ex + 0.28, ey + 0.7, ez), Color3.fromRGB(56, 56, 60))
+			pbox("ExtLabel", Vector3.new(0.02, 0.6, 0.42), CFrame.new(ex - 0.32, ey - 0.1, ez), Color3.fromRGB(232, 228, 214), Enum.Material.SmoothPlastic)
+		end
+		-- cilindros de oxigenio encostados na parede esquerda
+		for i, z in ipairs({21.5, 23.2}) do
+			local ox, oy = -20.3 + i * 0.2, 3.7
+			vcyl(root, "O2Tank" .. i, 6.6, 1.2, Vector3.new(ox, oy, z), Color3.fromRGB(52, 122, 78), Enum.Material.Metal, nil)
+			pball("O2Shoulder" .. i, Vector3.new(1.2, 0.7, 1.2), CFrame.new(ox, oy + 3.4, z), Color3.fromRGB(52, 122, 78), Enum.Material.Metal)
+			vcyl(root, "O2Valve" .. i, 0.5, 0.3, Vector3.new(ox, oy + 3.95, z), Color3.fromRGB(150, 150, 156), Enum.Material.Metal)
+			cyl(root, "O2Gauge" .. i, 0.16, 0.5, CFrame.new(ox + 0.35, oy + 4.05, z) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(224, 220, 204), Enum.Material.SmoothPlastic)
+			pbox("O2Strap" .. i, Vector3.new(1.34, 0.22, 0.2), CFrame.new(ox, oy + 1.6, z), Color3.fromRGB(28, 28, 32), Enum.Material.Fabric)
+			vcyl(root, "O2Cap" .. i, 0.4, 1.0, Vector3.new(ox, oy - 3.5, z), Color3.fromRGB(34, 34, 38), Enum.Material.Metal)
+		end
+		-- caixas de papelao e tambor no fundo
+		pbox("CrateA", Vector3.new(2.6, 2.2, 2.4), CFrame.new(-16.4, 1.1, 26.2) * CFrame.Angles(0, math.rad(12), 0), Color3.fromRGB(94, 76, 52), Enum.Material.Wood)
+		pbox("CrateB", Vector3.new(2.2, 1.8, 2.0), CFrame.new(-16.0, 3.1, 26.0) * CFrame.Angles(0, math.rad(-18), 0), Color3.fromRGB(110, 90, 62), Enum.Material.Wood)
+		for k = -1, 1 do
+			pbox("CrateBandA" .. k, Vector3.new(0.16, 2.26, 2.46), CFrame.new(-16.4 + k * 0.9, 1.1, 26.2) * CFrame.Angles(0, math.rad(12), 0), Color3.fromRGB(46, 42, 36))
+		end
+		vcyl(root, "Barrel", 3.1, 2.2, Vector3.new(15.8, 1.55, 25.2), Color3.fromRGB(38, 72, 96), Enum.Material.CorrodedMetal)
+		for k = 0, 2 do
+			cyl(root, "BarrelRib" .. k, 0.14, 2.3, CFrame.new(15.8, 0.55 + k * 1.0, 25.2) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(28, 54, 74), Enum.Material.Metal)
+		end
+		vcyl(root, "BarrelLid", 0.14, 2.16, Vector3.new(15.8, 3.14, 25.2), Color3.fromRGB(46, 84, 110), Enum.Material.Metal)
+		-- bau de descarte infectante perto do carrinho
+		pbox("BioBin", Vector3.new(1.8, 1.9, 1.5), CFrame.new(13.6, 0.95, -9.6), Color3.fromRGB(196, 168, 42), Enum.Material.SmoothPlastic)
+		pbox("BioBinLid", Vector3.new(1.9, 0.16, 1.6), CFrame.new(13.6, 2.0, -9.6), Color3.fromRGB(170, 142, 30), Enum.Material.SmoothPlastic)
+		pbox("BioBinLabel", Vector3.new(0.9, 0.62, 0.04), CFrame.new(13.6, 1.15, -10.37), Color3.fromRGB(30, 28, 22), Enum.Material.SmoothPlastic)
+		for _, q in ipairs({{-0.7, -0.5}, {0.7, -0.5}, {-0.7, 0.5}, {0.7, 0.5}}) do
+			pball("BioBinWheel", Vector3.new(0.28, 0.28, 0.28), CFrame.new(13.6 + q[1], 0.16, -9.6 + q[2]), Color3.fromRGB(20, 20, 22), Enum.Material.SmoothPlastic)
+		end
+		-- papeis e entulho no chao
+		for i, d in ipairs({{-9.5, -6.0, 22}, {6.5, 2.5, -40}, {-2.5, 8.5, 70}, {14.5, -3.0, 15}, {8.5, -12.0, -60}}) do
+			pbox("Paper" .. i, Vector3.new(0.62, 0.02, 0.86), CFrame.new(d[1], 0.03, d[2]) * CFrame.Angles(0, math.rad(d[3]), 0),
+				Color3.fromRGB(206, 200, 184), Enum.Material.SmoothPlastic, nil, nil, root).CastShadow = false
+		end
+	end
+
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "OperatorSpawn"
 	spawn.Size = Vector3.new(6, 0.4, 5)
@@ -890,6 +1377,7 @@ local worldRoot = buildRoom(Workspace)
 buildShark(worldRoot)
 -- os dentes ficam dentro do corpo (superiores) e da mandibula (inferiores);
 -- o cliente coleta todos por atributo IsTooth.
+
 -- ============================================================
 -- ESTADO DO JOGO
 -- ============================================================
@@ -1969,6 +2457,7 @@ local retryBtn = mk("TextButton", {
 }, dead)
 mk("UICorner", {CornerRadius = UDim.new(0, 12)}, retryBtn)
 mk("UIStroke", {Thickness = 2, Color = Color3.fromRGB(255, 100, 90), Transparency = 0.3}, retryBtn)
+
 -- ============================================================
 -- CÂMERA / PERSONAGEM
 -- ============================================================
@@ -2507,6 +2996,7 @@ task.spawn(function()
 		end
 	end
 end)
+
 -- ============================================================
 -- VIEWMODEL: equipamento na mao (1a pessoa) + animacoes
 -- ============================================================
@@ -2561,116 +3051,231 @@ do
 	-- ============ SERINGA ============
 	local syringe = newRig("syringe",
 		CFrame.new(0.56, -0.36, -1.0) * CFrame.Angles(math.rad(4), math.rad(16), math.rad(-8)), "syringe")
-	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.62, 0.17, 0.17), CFrame.new(0, 0, -0.18) * RY,
-		Color3.fromRGB(215, 238, 248), Enum.Material.SmoothPlastic, 0.18)
-	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.34, 0.105, 0.105), CFrame.new(0, 0, -0.26) * RY,
-		Color3.fromRGB(110, 220, 255), Enum.Material.Neon, 0.1)
-	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.045, 0.34, 0.34), CFrame.new(0, 0, 0.10) * RY,
-		Color3.fromRGB(225, 242, 250))
-	syringe.add("plunger", Enum.PartType.Cylinder, Vector3.new(0.44, 0.055, 0.055), CFrame.new(0, 0, 0.20) * RY,
-		Color3.fromRGB(238, 242, 246))
-	syringe.add("plunger", Enum.PartType.Cylinder, Vector3.new(0.06, 0.27, 0.27), CFrame.new(0, 0, 0.43) * RY,
+	-- corpo de vidro + liquido + graduacao
+	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.62, 0.2, 0.2), CFrame.new(0, 0, -0.18) * RY,
+		Color3.fromRGB(206, 232, 244), Enum.Material.Glass, 0.55)
+	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.44, 0.155, 0.155), CFrame.new(0, 0, -0.14) * RY,
+		Color3.fromRGB(86, 206, 246), Enum.Material.SmoothPlastic, 0.15)
+	for i = 0, 3 do
+		syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.026, 0.206, 0.206),
+			CFrame.new(0, 0, -0.42 + i * 0.105) * RY, Color3.fromRGB(240, 244, 248), Enum.Material.SmoothPlastic, 0.1)
+	end
+	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.045, 0.36, 0.36), CFrame.new(0, 0, 0.125) * RY,
+		Color3.fromRGB(216, 234, 242))
+	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.05, 0.15, 0.15), CFrame.new(0, 0, 0.16) * RY,
+		Color3.fromRGB(196, 214, 222))
+	-- embolo (grupo plunger): haste, borracha, dedeira
+	syringe.add("plunger", Enum.PartType.Cylinder, Vector3.new(0.46, 0.058, 0.058), CFrame.new(0, 0, 0.24) * RY,
+		Color3.fromRGB(236, 240, 244))
+	syringe.add("plunger", Enum.PartType.Cylinder, Vector3.new(0.09, 0.17, 0.17), CFrame.new(0, 0, 0.12) * RY,
+		Color3.fromRGB(48, 128, 156))
+	syringe.add("plunger", Enum.PartType.Cylinder, Vector3.new(0.03, 0.18, 0.18), CFrame.new(0, 0, 0.165) * RY,
+		Color3.fromRGB(58, 140, 168))
+	syringe.add("plunger", Enum.PartType.Cylinder, Vector3.new(0.055, 0.28, 0.28), CFrame.new(0, 0, 0.49) * RY,
 		Color3.fromRGB(150, 220, 240))
-	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.12, 0.13, 0.13), CFrame.new(0, 0, -0.55) * RY,
-		Color3.fromRGB(90, 190, 225))
-	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.46, 0.026, 0.026), CFrame.new(0, 0, -0.83) * RY,
-		Color3.fromRGB(222, 226, 232), Enum.Material.Metal)
+	-- bico, hub e agulha
+	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.1, 0.17, 0.17), CFrame.new(0, 0, -0.51) * RY,
+		Color3.fromRGB(72, 168, 204), Enum.Material.SmoothPlastic)
+	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.14, 0.11, 0.11), CFrame.new(0, 0, -0.6) * RY,
+		Color3.fromRGB(96, 190, 226), Enum.Material.Glass, 0.2)
+	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.46, 0.028, 0.028), CFrame.new(0, 0, -0.87) * RY,
+		Color3.fromRGB(224, 228, 234), Enum.Material.Metal)
+	syringe.add("body", Enum.PartType.Ball, Vector3.new(0.034, 0.034, 0.034), CFrame.new(0, 0, -1.1),
+		Color3.fromRGB(236, 240, 244), Enum.Material.Metal)
+	syringe.add("body", Enum.PartType.Cylinder, Vector3.new(0.07, 0.05, 0.05), CFrame.new(0, 0, -0.64) * RY,
+		Color3.fromRGB(120, 200, 230), Enum.Material.Glass, 0.3)
 
 	-- ============ ESPELHO ============
 	local mirror = newRig("mirror",
 		CFrame.new(0.56, -0.40, -1.0) * CFrame.Angles(math.rad(4), math.rad(18), math.rad(-4)), "mirror")
 	mirror.pivot = Vector3.new(0, 0, -0.46)
-	mirror.add("body", Enum.PartType.Cylinder, Vector3.new(0.52, 0.10, 0.10), CFrame.new(0, 0, 0.06) * RY,
-		Color3.fromRGB(40, 62, 72))
-	for i = 0, 1 do
-		mirror.add("body", Enum.PartType.Cylinder, Vector3.new(0.07, 0.13, 0.13), CFrame.new(0, 0, -0.02 + i * 0.18) * RY,
-			Color3.fromRGB(22, 24, 28), Enum.Material.SmoothPlastic)
+	-- cabo de inox com pegada recartilhada
+	mirror.add("body", Enum.PartType.Cylinder, Vector3.new(0.52, 0.105, 0.105), CFrame.new(0, 0, 0.08) * RY,
+		Color3.fromRGB(158, 164, 172), Enum.Material.Metal, nil)
+	for i = 0, 3 do
+		mirror.add("body", Enum.PartType.Cylinder, Vector3.new(0.035, 0.13, 0.13),
+			CFrame.new(0, 0, -0.1 + i * 0.095) * RY, Color3.fromRGB(44, 66, 76), Enum.Material.SmoothPlastic)
 	end
-	mirror.add("body", Enum.PartType.Cylinder, Vector3.new(0.30, 0.048, 0.048), CFrame.new(0, 0, -0.31) * RY,
-		Color3.fromRGB(160, 168, 176), Enum.Material.Metal)
-	local discCF = CFrame.new(0, 0, -0.50) * CFrame.Angles(math.rad(-18), math.rad(-32), 0)
-	mirror.add("head", Enum.PartType.Cylinder, Vector3.new(0.06, 0.46, 0.46), discCF * RY,
-		Color3.fromRGB(160, 170, 180), Enum.Material.Metal)
-	mirror.add("head", Enum.PartType.Cylinder, Vector3.new(0.02, 0.37, 0.37), discCF * CFrame.new(-0.038, 0, 0) * RY,
-		Color3.fromRGB(190, 232, 255), Enum.Material.Neon, 0.15)
+	mirror.add("body", Enum.PartType.Ball, Vector3.new(0.13, 0.13, 0.13), CFrame.new(0, 0, 0.35),
+		Color3.fromRGB(70, 74, 80), Enum.Material.Metal)
+	-- haste fina com curva
+	mirror.add("body", Enum.PartType.Cylinder, Vector3.new(0.22, 0.05, 0.05), CFrame.new(0, 0, -0.27) * RY,
+		Color3.fromRGB(170, 176, 184), Enum.Material.Metal)
+	mirror.add("body", Enum.PartType.Cylinder, Vector3.new(0.2, 0.05, 0.05),
+		CFrame.new(0, -0.025, -0.44) * CFrame.Angles(math.rad(-16), 0, 0) * RY,
+		Color3.fromRGB(170, 176, 184), Enum.Material.Metal)
+	-- cabeca (grupo head): aro, vidro espelhado, fundo e brilho
+	local discCF = CFrame.new(0, 0, -0.54) * CFrame.Angles(math.rad(-18), math.rad(-32), 0)
+	mirror.add("head", Enum.PartType.Cylinder, Vector3.new(0.06, 0.5, 0.5), discCF * RY,
+		Color3.fromRGB(168, 174, 182), Enum.Material.Metal, nil)
+	mirror.add("head", Enum.PartType.Cylinder, Vector3.new(0.05, 0.46, 0.46), discCF * CFrame.new(0.045, 0, 0) * RY,
+		Color3.fromRGB(52, 58, 64), Enum.Material.Metal, nil)
+	mirror.add("head", Enum.PartType.Cylinder, Vector3.new(0.024, 0.4, 0.4), discCF * CFrame.new(-0.038, 0, 0) * RY,
+		Color3.fromRGB(186, 230, 255), Enum.Material.Neon)
 	mirror.add("head", Enum.PartType.Ball, Vector3.new(0.09, 0.09, 0.09), discCF * CFrame.new(-0.06, 0.1, 0.1),
 		Color3.fromRGB(255, 255, 255), Enum.Material.Neon)
 
-	-- ============ BROCA ============
+	-- ============ BROCA (caneta de alta rotacao) ============
 	local drill = newRig("drill",
 		CFrame.new(0.54, -0.44, -1.02) * CFrame.Angles(math.rad(8), math.rad(12), math.rad(-10)), "drill")
-	drill.add("body", Enum.PartType.Cylinder, Vector3.new(0.64, 0.27, 0.27), CFrame.new(0, 0, 0.04) * RY,
+	drill.add("body", Enum.PartType.Cylinder, Vector3.new(0.5, 0.27, 0.27), CFrame.new(0, 0, 0.07) * RY,
 		Color3.fromRGB(236, 150, 52))
-	drill.add("body", Enum.PartType.Ball, Vector3.new(0.32, 0.32, 0.32), CFrame.new(0, 0, 0.40),
-		Color3.fromRGB(50, 52, 58))
-	drill.add("body", Enum.PartType.Cylinder, Vector3.new(0.10, 0.29, 0.29), CFrame.new(0, 0, -0.30) * RY,
-		Color3.fromRGB(60, 62, 68), Enum.Material.Metal)
-	drill.add("body", Enum.PartType.Cylinder, Vector3.new(0.18, 0.16, 0.16), CFrame.new(0, 0, -0.43) * RY,
-		Color3.fromRGB(170, 176, 184), Enum.Material.Metal)
-	drill.add("body", Enum.PartType.Ball, Vector3.new(0.17, 0.17, 0.17), CFrame.new(0, 0, -0.40),
-		Color3.fromRGB(92, 96, 104), Enum.Material.Metal)
-	drill.add("body", Enum.PartType.Cylinder, Vector3.new(0.42, 0.15, 0.15),
-		CFrame.new(0, -0.25, 0.20) * CFrame.Angles(math.rad(16), 0, 0) * RZ, Color3.fromRGB(42, 44, 50))
-	drill.add("body", Enum.PartType.Ball, Vector3.new(0.11, 0.11, 0.11), CFrame.new(0, -0.13, 0.05),
-		Color3.fromRGB(200, 60, 48), Enum.Material.Neon)
-	drill.add("body", Enum.PartType.Ball, Vector3.new(0.08, 0.08, 0.08), CFrame.new(0, 0.15, 0.02),
-		Color3.fromRGB(110, 235, 255), Enum.Material.Neon)
-	drill.add("spin", Enum.PartType.Cylinder, Vector3.new(0.54, 0.045, 0.045), CFrame.new(0, 0, -0.82) * RY,
-		Color3.fromRGB(214, 220, 226), Enum.Material.Metal)
-	for i = 0, 1 do
-		drill.add("spin", Enum.PartType.Cylinder, Vector3.new(0.05, 0.072, 0.072), CFrame.new(0, 0, -0.66 - i * 0.18) * RY,
-			Color3.fromRGB(96, 100, 108), Enum.Material.Metal)
+	for i = 0, 3 do
+		drill.add("body", Enum.PartType.Cylinder, Vector3.new(0.035, 0.282, 0.282),
+			CFrame.new(0, 0, -0.09 + i * 0.1) * RY, Color3.fromRGB(196, 112, 32))
 	end
+	drill.add("body", Enum.PartType.Ball, Vector3.new(0.31, 0.31, 0.31), CFrame.new(0, 0, 0.4),
+		Color3.fromRGB(46, 48, 54))
+	drill.add("body", Enum.PartType.Cylinder, Vector3.new(0.14, 0.24, 0.24), CFrame.new(0, 0, -0.25) * RY,
+		Color3.fromRGB(74, 78, 84), Enum.Material.Metal)
+	drill.add("body", Enum.PartType.Cylinder, Vector3.new(0.12, 0.17, 0.17), CFrame.new(0, 0, -0.35) * RY,
+		Color3.fromRGB(128, 132, 140), Enum.Material.Metal)
+	drill.add("body", Enum.PartType.Ball, Vector3.new(0.19, 0.19, 0.19), CFrame.new(0, 0, -0.42),
+		Color3.fromRGB(96, 100, 108), Enum.Material.Metal)
+	-- mangueira de ar curvada para baixo
+	local hose = {
+		{Vector3.new(0, 0.02, 0.52), Vector3.new(0, -0.08, 0.72)},
+		{Vector3.new(0, -0.08, 0.72), Vector3.new(0.02, -0.3, 0.82)},
+		{Vector3.new(0.02, -0.3, 0.82), Vector3.new(0.08, -0.56, 0.78)},
+		{Vector3.new(0.08, -0.56, 0.78), Vector3.new(0.14, -0.8, 0.66)},
+	}
+	for i, seg in ipairs(hose) do
+		local a, b = seg[1], seg[2]
+		local mid = (a + b) * 0.5
+		local d = (b - a).Magnitude
+		drill.add("body", Enum.PartType.Cylinder, Vector3.new(d + 0.04, 0.095, 0.095),
+			CFrame.lookAt(mid, b) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(40, 42, 46))
+	end
+	drill.add("body", Enum.PartType.Cylinder, Vector3.new(0.1, 0.13, 0.13), CFrame.new(0, 0.02, 0.5) * RY,
+		Color3.fromRGB(160, 160, 166), Enum.Material.Metal)
+	-- gatilho, LEDs e bico de agua
+	drill.add("body", Enum.PartType.Cylinder, Vector3.new(0.44, 0.15, 0.15),
+		CFrame.new(0, -0.25, 0.18) * CFrame.Angles(math.rad(16), 0, 0) * RZ, Color3.fromRGB(38, 40, 46))
+	drill.add("body", Enum.PartType.Ball, Vector3.new(0.11, 0.11, 0.11), CFrame.new(0, -0.13, 0.05),
+		Color3.fromRGB(210, 60, 48), Enum.Material.Neon)
+	drill.add("body", Enum.PartType.Ball, Vector3.new(0.08, 0.08, 0.08), CFrame.new(0, 0.145, 0.02),
+		Color3.fromRGB(110, 235, 255), Enum.Material.Neon)
+	drill.add("body", Enum.PartType.Cylinder, Vector3.new(0.16, 0.045, 0.045),
+		CFrame.new(0, -0.105, -0.3) * RY, Color3.fromRGB(176, 180, 186), Enum.Material.Metal)
+	-- ponta (grupo spin): haste, flautas e ponta
+	drill.add("spin", Enum.PartType.Cylinder, Vector3.new(0.5, 0.042, 0.042), CFrame.new(0, 0, -0.83) * RY,
+		Color3.fromRGB(214, 220, 226), Enum.Material.Metal)
+	for i = 0, 3 do
+		local a = math.rad(i * 90)
+		drill.add("spin", Enum.PartType.Cylinder, Vector3.new(0.46, 0.03, 0.03),
+			CFrame.new(math.cos(a) * 0.024, math.sin(a) * 0.024, -0.83) * RY,
+			Color3.fromRGB(150, 156, 164), Enum.Material.Metal)
+	end
+	for i = 0, 2 do
+		drill.add("spin", Enum.PartType.Cylinder, Vector3.new(0.05, 0.072, 0.072),
+			CFrame.new(0, 0, -0.64 - i * 0.16) * RY, Color3.fromRGB(104, 108, 116), Enum.Material.Metal)
+	end
+	drill.add("spin", Enum.PartType.Ball, Vector3.new(0.05, 0.05, 0.05), CFrame.new(0, 0, -1.09),
+		Color3.fromRGB(228, 232, 238), Enum.Material.Metal)
 
-	-- ============ ALICATE ============
+	-- ============ ALICATE (fórceps de extracao) ============
 	local pliers = newRig("pliers",
 		CFrame.new(0.54, -0.42, -1.02) * CFrame.Angles(math.rad(6), math.rad(14), math.rad(-6)), "pliers")
 	pliers.pivot = Vector3.new(0, 0, -0.28)
-	pliers.add("body", Enum.PartType.Ball, Vector3.new(0.17, 0.17, 0.17), CFrame.new(0, 0, -0.28),
+	pliers.add("body", Enum.PartType.Ball, Vector3.new(0.18, 0.18, 0.18), CFrame.new(0, 0, -0.28),
 		Color3.fromRGB(86, 90, 98), Enum.Material.Metal)
+	pliers.add("body", Enum.PartType.Cylinder, Vector3.new(0.16, 0.1, 0.1), CFrame.new(0, 0, -0.28) * RY,
+		Color3.fromRGB(140, 144, 150), Enum.Material.Metal)
 	for _, side in ipairs({-1, 1}) do
 		local grp = (side < 0) and "halfL" or "halfR"
-		pliers.add(grp, Enum.PartType.Cylinder, Vector3.new(0.58, 0.12, 0.12),
-			CFrame.new(side * 0.085, 0, 0.10) * CFrame.Angles(0, math.rad(-side * 8), 0) * RY,
-			Color3.fromRGB(70, 122, 152))
-		pliers.add(grp, Enum.PartType.Cylinder, Vector3.new(0.30, 0.145, 0.145),
-			CFrame.new(side * 0.11, 0, 0.24) * CFrame.Angles(0, math.rad(-side * 8), 0) * RY,
-			Color3.fromRGB(28, 30, 36))
-		pliers.add(grp, Enum.PartType.Cylinder, Vector3.new(0.40, 0.095, 0.095),
-			CFrame.new(side * 0.04, 0, -0.46) * CFrame.Angles(0, math.rad(side * 5), 0) * RY,
-			Color3.fromRGB(196, 202, 210), Enum.Material.Metal)
-		pliers.add(grp, Enum.PartType.Ball, Vector3.new(0.1, 0.1, 0.1),
-			CFrame.new(side * 0.016, 0, -0.66), Color3.fromRGB(206, 212, 220), Enum.Material.Metal)
+		-- haste do cabo
+		pliers.add(grp, Enum.PartType.Cylinder, Vector3.new(0.62, 0.115, 0.115),
+			CFrame.new(side * 0.09, 0, 0.11) * CFrame.Angles(0, math.rad(-side * 8), 0) * RY,
+			Color3.fromRGB(72, 124, 154), Enum.Material.Metal)
+		-- empunhadura de borracha com anilhas
+		pliers.add(grp, Enum.PartType.Cylinder, Vector3.new(0.3, 0.145, 0.145),
+			CFrame.new(side * 0.115, 0, 0.27) * CFrame.Angles(0, math.rad(-side * 8), 0) * RY,
+			Color3.fromRGB(26, 28, 34))
+		for k = 0, 2 do
+			pliers.add(grp, Enum.PartType.Cylinder, Vector3.new(0.03, 0.16, 0.16),
+				CFrame.new(side * (0.1 + k * 0.017), 0, 0.19 + k * 0.08) * CFrame.Angles(0, math.rad(-side * 8), 0) * RY,
+				Color3.fromRGB(48, 52, 60))
+		end
+		pliers.add(grp, Enum.PartType.Ball, Vector3.new(0.16, 0.16, 0.16),
+			CFrame.new(side * 0.155, 0, 0.44), Color3.fromRGB(22, 24, 28))
+		-- haste da ponta
+		pliers.add(grp, Enum.PartType.Cylinder, Vector3.new(0.34, 0.088, 0.088),
+			CFrame.new(side * 0.042, 0, -0.43) * CFrame.Angles(0, math.rad(side * 5), 0) * RY,
+			Color3.fromRGB(190, 196, 204), Enum.Material.Metal)
+		-- ponta de apreensao
+		pliers.add(grp, Enum.PartType.Ball, Vector3.new(0.1, 0.125, 0.17),
+			CFrame.new(side * 0.02, 0, -0.63) * CFrame.Angles(0, math.rad(side * 5), 0),
+			Color3.fromRGB(214, 220, 228), Enum.Material.Metal)
+		pliers.add(grp, Enum.PartType.Cylinder, Vector3.new(0.09, 0.05, 0.05),
+			CFrame.new(side * 0.02, 0, -0.64) * CFrame.Angles(0, 0, math.rad(side * 10)) * RY,
+			Color3.fromRGB(150, 156, 164), Enum.Material.Metal)
+		-- mola lâmina
+		pliers.add(grp, Enum.PartType.Cylinder, Vector3.new(0.3, 0.03, 0.03),
+			CFrame.new(side * 0.06, 0, 0.05) * CFrame.Angles(0, math.rad(-side * 6), 0) * RY,
+			Color3.fromRGB(90, 94, 100), Enum.Material.Metal)
 	end
 
-	-- ============ SERRA ============
+	-- ============ SERRA (serra oscilatoria cirurgica) ============
 	local saw = newRig("saw",
 		CFrame.new(0.58, -0.42, -1.05) * CFrame.Angles(math.rad(6), math.rad(16), math.rad(-8)), "saw")
 	saw.pivot = Vector3.new(0, 0, -0.50)
-	saw.add("body", Enum.PartType.Cylinder, Vector3.new(0.44, 0.30, 0.30), CFrame.new(0, 0, 0.18) * RY,
-		Color3.fromRGB(70, 72, 78))
-	saw.add("body", Enum.PartType.Cylinder, Vector3.new(0.36, 0.15, 0.15),
-		CFrame.new(0, -0.22, 0.26) * CFrame.Angles(math.rad(12), 0, 0) * RZ, Color3.fromRGB(28, 30, 36))
+	-- motor + anilhas de ventilacao
+	saw.add("body", Enum.PartType.Cylinder, Vector3.new(0.46, 0.3, 0.3), CFrame.new(0, 0, 0.14) * RY,
+		Color3.fromRGB(70, 72, 78), Enum.Material.SmoothPlastic)
+	for i = 0, 2 do
+		saw.add("body", Enum.PartType.Cylinder, Vector3.new(0.03, 0.315, 0.315),
+			CFrame.new(0, 0, 0.02 + i * 0.1) * RY, Color3.fromRGB(34, 36, 42))
+	end
+	saw.add("body", Enum.PartType.Ball, Vector3.new(0.32, 0.32, 0.32), CFrame.new(0, 0, 0.4),
+		Color3.fromRGB(56, 58, 64))
+	-- cabo e gatilho
+	saw.add("body", Enum.PartType.Cylinder, Vector3.new(0.38, 0.15, 0.15),
+		CFrame.new(0, -0.22, 0.24) * CFrame.Angles(math.rad(12), 0, 0) * RZ, Color3.fromRGB(26, 28, 34))
 	saw.add("body", Enum.PartType.Ball, Vector3.new(0.1, 0.1, 0.1), CFrame.new(0, -0.07, 0.08),
 		Color3.fromRGB(230, 170, 40), Enum.Material.Neon)
 	saw.add("body", Enum.PartType.Ball, Vector3.new(0.08, 0.08, 0.08), CFrame.new(0, 0.12, 0.2),
 		Color3.fromRGB(255, 120, 90), Enum.Material.Neon)
-	saw.add("body", Enum.PartType.Cylinder, Vector3.new(0.20, 0.18, 0.18), CFrame.new(0, 0, -0.05) * RY,
-		Color3.fromRGB(150, 156, 164), Enum.Material.Metal)
-	-- guarda superior arredondada
-	saw.add("body", Enum.PartType.Ball, Vector3.new(0.74, 0.24, 0.22), CFrame.new(0, 0.30, -0.50),
+	-- caixa de engrenagem
+	saw.add("body", Enum.PartType.Cylinder, Vector3.new(0.2, 0.21, 0.21), CFrame.new(0, 0, -0.12) * RY,
+		Color3.fromRGB(140, 146, 154), Enum.Material.Metal)
+	for i = 0, 3 do
+		local a = math.rad(i * 90 + 45)
+		saw.add("body", Enum.PartType.Ball, Vector3.new(0.07, 0.07, 0.07),
+			CFrame.new(math.cos(a) * 0.085, math.sin(a) * 0.085, -0.12), Color3.fromRGB(60, 62, 68), Enum.Material.Metal)
+	end
+	saw.add("body", Enum.PartType.Cylinder, Vector3.new(0.16, 0.13, 0.13), CFrame.new(0, 0, -0.27) * RY,
+		Color3.fromRGB(160, 166, 174), Enum.Material.Metal)
+	-- bico de irrigacao
+	saw.add("body", Enum.PartType.Cylinder, Vector3.new(0.22, 0.045, 0.045),
+		CFrame.new(0.1, 0.09, -0.32) * CFrame.Angles(math.rad(-22), 0, 0) * RY,
+		Color3.fromRGB(186, 190, 196), Enum.Material.Metal)
+	-- guarda curva + suporte
+	saw.add("body", Enum.PartType.Ball, Vector3.new(0.78, 0.22, 0.3), CFrame.new(0, 0.3, -0.5),
 		Color3.fromRGB(236, 150, 52))
-	saw.add("body", Enum.PartType.Cylinder, Vector3.new(0.18, 0.14, 0.14),
-		CFrame.new(0, 0.38, -0.22) * CFrame.Angles(math.rad(80), 0, 0) * RZ, Color3.fromRGB(32, 34, 40))
-	-- lamina + dentes (grupo que gira)
-	saw.add("spin", Enum.PartType.Cylinder, Vector3.new(0.05, 0.66, 0.66), CFrame.new(0, 0, -0.50) * RY,
-		Color3.fromRGB(194, 200, 208), Enum.Material.Metal)
-	saw.add("spin", Enum.PartType.Ball, Vector3.new(0.17, 0.17, 0.17), CFrame.new(0, 0, -0.50),
+	saw.add("body", Enum.PartType.Cylinder, Vector3.new(0.44, 0.08, 0.08),
+		CFrame.new(0, 0.2, -0.27) * CFrame.Angles(math.rad(52), 0, 0) * RZ, Color3.fromRGB(60, 62, 68), Enum.Material.Metal)
+	saw.add("body", Enum.PartType.Ball, Vector3.new(0.13, 0.13, 0.13), CFrame.new(0, 0.36, -0.24),
+		Color3.fromRGB(40, 42, 46), Enum.Material.Metal)
+	for k = 0, 1 do
+		saw.add("body", Enum.PartType.Ball, Vector3.new(0.07, 0.07, 0.07),
+			CFrame.new(-0.22 + k * 0.44, 0.36, -0.5), Color3.fromRGB(196, 120, 40), Enum.Material.Metal)
+	end
+	-- disco (grupo spin): lamina, cubo, parafuso, furos e 16 dentes
+	saw.add("spin", Enum.PartType.Cylinder, Vector3.new(0.05, 0.68, 0.68), CFrame.new(0, 0, -0.5) * RY,
+		Color3.fromRGB(190, 196, 204), Enum.Material.Metal)
+	saw.add("spin", Enum.PartType.Cylinder, Vector3.new(0.075, 0.24, 0.24), CFrame.new(0, 0, -0.5) * RY,
 		Color3.fromRGB(96, 100, 108), Enum.Material.Metal)
-	for i = 0, 9 do
-		local a = math.rad(i * 36)
-		saw.add("spin", Enum.PartType.Ball, Vector3.new(0.13, 0.13, 0.075),
-			CFrame.new(math.cos(a) * 0.36, math.sin(a) * 0.36, -0.50) * CFrame.Angles(0, 0, a),
+	saw.add("spin", Enum.PartType.Cylinder, Vector3.new(0.085, 0.09, 0.09), CFrame.new(0, 0, -0.5) * RY,
+		Color3.fromRGB(210, 214, 220), Enum.Material.Metal)
+	for i = 0, 3 do
+		local a = math.rad(i * 90 + 45)
+		saw.add("spin", Enum.PartType.Cylinder, Vector3.new(0.075, 0.085, 0.085),
+			CFrame.new(math.cos(a) * 0.21, math.sin(a) * 0.21, -0.5) * RY, Color3.fromRGB(58, 60, 66), Enum.Material.Metal)
+	end
+	for i = 0, 15 do
+		local a = math.rad(i * 22.5)
+		saw.add("spin", nil, Vector3.new(0.11, 0.1, 0.062),
+			CFrame.new(math.cos(a) * 0.355, math.sin(a) * 0.355, -0.5) * CFrame.Angles(0, 0, a),
 			Color3.fromRGB(214, 220, 228), Enum.Material.Metal)
 	end
 
