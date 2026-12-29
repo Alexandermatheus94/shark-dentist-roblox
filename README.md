@@ -12,7 +12,15 @@ Tudo em Luau puro, sem assets externos: o mundo (clínica + tubarão + dentes), 
 | `SharkServer.lua` | `ServerScriptService/SharkServer` | mundo, tubarão, dentes, vitais, ferramentas, eventos, upgrades |
 | `SharkClient.lua` | `StarterPlayer/StarterPlayerScripts/SharkClient` | HUD, mira, raycast dos dentes, telas de morte/melhoria, input PC e mobile |
 
-## Instalação (1 minuto)
+## Jeito mais rápido — abrir o place pronto (.rbxlx)
+1. Baixe `SharkDentist.rbxlx` (release v1.0).
+2. Abra o **Roblox Studio** → **File → Open from File...** → escolha `SharkDentist.rbxlx`.
+3. Aperte **F5 (Play)**. O mundo inteiro (clínica, tubarão, HUD) é montado na hora pelo `SharkServer`/`SharkClient` que já vêm dentro do place.
+4. Para jogar no celular: **File → Publish to Roblox** (cria o jogo na sua conta) e abra pelo app do Roblox.
+
+O `.rbxlx` contém os mesmos scripts (`SharkServer` em ServerScriptService e `SharkClient` em StarterPlayerScripts); o resto do cenário é construído em tempo de execução.
+
+## Instalação manual (1 minuto)
 
 ### Opção A — instalador (recomendado)
 1. Abra o **Roblox Studio** e crie um place novo (Baseplate ou Empty Baseplate).
