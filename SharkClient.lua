@@ -1,4 +1,4 @@
--- Shark Dentist: cliente (HUD, mira, input, telas)
+-- Shark Dentist: cliente (HUD, mira, input, telas) — v3
 -- Instalado por Installer.lua em StarterPlayer/StarterPlayerScripts/SharkClient
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -50,6 +50,11 @@ local function mk(class, props, parent)
 	return inst
 end
 
+local UI = Enum.Font.SourceSans
+local UIB = Enum.Font.SourceSansBold
+local UIS = Enum.Font.SourceSansSemibold
+local MONO = Enum.Font.Code
+
 -- ============================================================
 -- HUD
 -- ============================================================
@@ -68,32 +73,40 @@ local flash = mk("Frame", {
 	BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 15, Active = false,
 }, gui)
 
--- crosshair
+-- crosshair: anel + ponto central (o ponto e controlado pelo loop)
+local chRing = mk("Frame", {
+	Name = "CrosshairRing", Size = UDim2.fromOffset(22, 22), AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 6,
+}, gui)
+mk("UICorner", {CornerRadius = UDim.new(1, 0)}, chRing)
+mk("UIStroke", {Thickness = 1, Color = Color3.fromRGB(255, 255, 255), Transparency = 0.72}, chRing)
+
 local chDot = mk("Frame", {
-	Name = "Crosshair", Size = UDim2.fromOffset(8, 8), AnchorPoint = Vector2.new(0.5, 0.5),
+	Name = "Crosshair", Size = UDim2.fromOffset(5, 5), AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 	BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 6,
 }, gui)
-mk("UIStroke", {Thickness = 1.5, Color = Color3.fromRGB(0, 0, 0), Transparency = 0.15}, chDot)
+mk("UICorner", {CornerRadius = UDim.new(1, 0)}, chDot)
+mk("UIStroke", {Thickness = 1, Color = Color3.fromRGB(0, 0, 0), Transparency = 0.25}, chDot)
 
 local hoverLabel = mk("TextLabel", {
-	Name = "HoverLabel", Size = UDim2.fromOffset(520, 22), AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0.5, 26), BackgroundTransparency = 1, Text = "",
-	Font = Enum.Font.GothamMedium, TextSize = 15, TextColor3 = Color3.fromRGB(240, 240, 240),
-	TextStrokeTransparency = 0.25, TextStrokeColor3 = Color3.fromRGB(0, 0, 0), ZIndex = 7,
+	Name = "HoverLabel", Size = UDim2.fromOffset(620, 24), AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0.5, 28), BackgroundTransparency = 1, Text = "",
+	Font = UIS, TextSize = 16, TextColor3 = Color3.fromRGB(240, 240, 240),
+	TextStrokeTransparency = 0.3, TextStrokeColor3 = Color3.fromRGB(0, 0, 0), ZIndex = 7,
 }, gui)
 
 local promptLabel = mk("TextLabel", {
-	Name = "PromptLabel", Size = UDim2.fromOffset(520, 18), AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0.5, 90), BackgroundTransparency = 1, Text = "",
-	Font = Enum.Font.GothamMedium, TextSize = 13, TextColor3 = Color3.fromRGB(220, 230, 220),
+	Name = "PromptLabel", Size = UDim2.fromOffset(560, 20), AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0.5, 94), BackgroundTransparency = 1, Text = "",
+	Font = UIS, TextSize = 14, TextColor3 = Color3.fromRGB(220, 230, 220),
 	TextStrokeTransparency = 0.3, TextStrokeColor3 = Color3.fromRGB(0, 0, 0), ZIndex = 7,
 }, gui)
 
 local progBg = mk("Frame", {
-	Name = "Progress", Size = UDim2.fromOffset(150, 9), AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0.5, 72), BackgroundColor3 = Color3.fromRGB(12, 12, 14),
-	BackgroundTransparency = 0.25, BorderSizePixel = 0, Visible = false, ZIndex = 7,
+	Name = "Progress", Size = UDim2.fromOffset(168, 8), AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0.5, 76), BackgroundColor3 = Color3.fromRGB(12, 14, 16),
+	BackgroundTransparency = 0.2, BorderSizePixel = 0, Visible = false, ZIndex = 7,
 }, gui)
 mk("UICorner", {CornerRadius = UDim.new(0, 4)}, progBg)
 local progFill = mk("Frame", {
@@ -101,154 +114,183 @@ local progFill = mk("Frame", {
 	BorderSizePixel = 0, ZIndex = 8,
 }, progBg)
 mk("UICorner", {CornerRadius = UDim.new(0, 4)}, progFill)
+local progGrad = mk("UIGradient", {
+	Color = ColorSequence.new(Color3.fromRGB(70, 240, 170), Color3.fromRGB(180, 255, 210)),
+	Rotation = 0,
+}, progFill)
 
--- ==== painel de vitais ====
+-- ==== painel de vitais (monitor clinico) ====
 local vitals = mk("Frame", {
-	Name = "Vitals", Size = UDim2.fromOffset(306, 178), Position = UDim2.fromOffset(14, 14),
-	BackgroundColor3 = Color3.fromRGB(10, 10, 12), BackgroundTransparency = 0.35,
+	Name = "Vitals", Size = UDim2.fromOffset(322, 194), Position = UDim2.fromOffset(16, 16),
+	BackgroundColor3 = Color3.fromRGB(9, 11, 14), BackgroundTransparency = 0.22,
 	BorderSizePixel = 0, ZIndex = 5,
 }, gui)
-mk("UICorner", {CornerRadius = UDim.new(0, 10)}, vitals)
+mk("UICorner", {CornerRadius = UDim.new(0, 12)}, vitals)
+mk("UIStroke", {Thickness = 1, Color = Color3.fromRGB(255, 255, 255), Transparency = 0.86}, vitals)
+local vgrad = mk("UIGradient", {
+	Color = ColorSequence.new(Color3.fromRGB(38, 46, 54), Color3.fromRGB(10, 12, 15)),
+	Rotation = 90,
+}, vitals)
+local accent = mk("Frame", {
+	Size = UDim2.fromOffset(3, 30), Position = UDim2.fromOffset(0, 14), BackgroundColor3 = Color3.fromRGB(255, 92, 80),
+	BorderSizePixel = 0, ZIndex = 6,
+}, vitals)
 
 local patLabel = mk("TextLabel", {
-	Size = UDim2.fromOffset(284, 22), Position = UDim2.fromOffset(12, 8), BackgroundTransparency = 1,
-	Text = "PACIENTE #1", Font = Enum.Font.GothamBold, TextSize = 16, TextColor3 = Color3.fromRGB(235, 235, 235),
+	Size = UDim2.fromOffset(286, 22), Position = UDim2.fromOffset(14, 10), BackgroundTransparency = 1,
+	Text = "PACIENTE #1", Font = UIB, TextSize = 16, TextColor3 = Color3.fromRGB(238, 240, 242),
 	TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6,
 }, vitals)
 local teethLabel = mk("TextLabel", {
-	Size = UDim2.fromOffset(284, 18), Position = UDim2.fromOffset(12, 29), BackgroundTransparency = 1,
-	Text = "Dentes tratados: 0/0", Font = Enum.Font.GothamMedium, TextSize = 13,
-	TextColor3 = Color3.fromRGB(170, 205, 175), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6,
+	Size = UDim2.fromOffset(286, 18), Position = UDim2.fromOffset(14, 32), BackgroundTransparency = 1,
+	Text = "Dentes tratados: 0/0", Font = UIS, TextSize = 13,
+	TextColor3 = Color3.fromRGB(160, 205, 180), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6,
+}, vitals)
+mk("Frame", {
+	Size = UDim2.new(1, -28, 0, 1), Position = UDim2.fromOffset(14, 54), BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+	BackgroundTransparency = 0.88, BorderSizePixel = 0, ZIndex = 6,
 }, vitals)
 
 local bars = {}
 local function makeBar(id, labelText, color, y)
 	mk("TextLabel", {
-		Size = UDim2.fromOffset(82, 16), Position = UDim2.fromOffset(12, y), BackgroundTransparency = 1,
-		Text = labelText, Font = Enum.Font.GothamMedium, TextSize = 12, TextColor3 = color,
+		Size = UDim2.fromOffset(88, 16), Position = UDim2.fromOffset(14, y), BackgroundTransparency = 1,
+		Text = labelText, Font = UIS, TextSize = 11, TextColor3 = color,
 		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6,
 	}, vitals)
 	local bg = mk("Frame", {
-		Size = UDim2.fromOffset(156, 12), Position = UDim2.fromOffset(92, y + 2),
-		BackgroundColor3 = Color3.fromRGB(30, 30, 34), BorderSizePixel = 0, ZIndex = 6,
+		Size = UDim2.fromOffset(152, 11), Position = UDim2.fromOffset(104, y + 3),
+		BackgroundColor3 = Color3.fromRGB(24, 27, 32), BorderSizePixel = 0, ZIndex = 6,
 	}, vitals)
-	mk("UICorner", {CornerRadius = UDim.new(0, 4)}, bg)
+	mk("UICorner", {CornerRadius = UDim.new(1, 0)}, bg)
 	local fill = mk("Frame", {
 		Size = UDim2.fromScale(0, 1), BackgroundColor3 = color, BorderSizePixel = 0, ZIndex = 7,
 	}, bg)
-	mk("UICorner", {CornerRadius = UDim.new(0, 4)}, fill)
+	mk("UICorner", {CornerRadius = UDim.new(1, 0)}, fill)
+	mk("UIGradient", {
+		Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.35), color),
+	}, fill)
 	local val = mk("TextLabel", {
-		Size = UDim2.fromOffset(44, 16), Position = UDim2.fromOffset(254, y), BackgroundTransparency = 1,
-		Text = "0", Font = Enum.Font.Code, TextSize = 12, TextColor3 = color,
+		Size = UDim2.fromOffset(44, 16), Position = UDim2.fromOffset(266, y - 1), BackgroundTransparency = 1,
+		Text = "0", Font = MONO, TextSize = 12, TextColor3 = color,
 		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6,
 	}, vitals)
 	bars[id] = {fill = fill, val = val}
 end
-makeBar("stress", "ESTRESSE", Color3.fromRGB(255, 90, 80), 52)
-makeBar("anesthesia", "ANESTESIA", Color3.fromRGB(170, 130, 255), 74)
-makeBar("oxygen", "OXIGÊNIO", Color3.fromRGB(90, 210, 255), 96)
+makeBar("stress", "ESTRESSE", Color3.fromRGB(255, 96, 86), 64)
+makeBar("anesthesia", "ANESTESIA", Color3.fromRGB(172, 136, 255), 86)
+makeBar("oxygen", "OXIGÊNIO", Color3.fromRGB(92, 206, 255), 108)
 
 local pulseDot = mk("Frame", {
-	Size = UDim2.fromOffset(12, 12), Position = UDim2.fromOffset(14, 124),
+	Size = UDim2.fromOffset(10, 10), Position = UDim2.fromOffset(16, 138), AnchorPoint = Vector2.new(0, 0.5),
 	BackgroundColor3 = Color3.fromRGB(255, 70, 70), BorderSizePixel = 0, ZIndex = 6,
 }, vitals)
-mk("UICorner", {CornerRadius = UDim.new(0, 6)}, pulseDot)
+mk("UICorner", {CornerRadius = UDim.new(1, 0)}, pulseDot)
 local pulseLbl = mk("TextLabel", {
-	Size = UDim2.fromOffset(190, 18), Position = UDim2.fromOffset(32, 121), BackgroundTransparency = 1,
-	Text = "PULSO  58 bpm", Font = Enum.Font.GothamBold, TextSize = 14,
+	Size = UDim2.fromOffset(190, 18), Position = UDim2.fromOffset(34, 130), BackgroundTransparency = 1,
+	Text = "PULSO  58 bpm", Font = UIB, TextSize = 14,
 	TextColor3 = Color3.fromRGB(255, 140, 130), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6,
 }, vitals)
 local statusLbl = mk("TextLabel", {
-	Size = UDim2.fromOffset(282, 30), Position = UDim2.fromOffset(12, 144), BackgroundTransparency = 1,
-	Text = "", Font = Enum.Font.GothamMedium, TextSize = 11, TextColor3 = Color3.fromRGB(255, 150, 140),
+	Size = UDim2.fromOffset(294, 34), Position = UDim2.fromOffset(14, 152), BackgroundTransparency = 1,
+	Text = "", Font = UIS, TextSize = 11, TextColor3 = Color3.fromRGB(255, 150, 140),
 	TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6,
 }, vitals)
 
--- ==== hotbar ====
+-- ==== hotbar (icones 3D no ViewportFrame) ====
 local hotbar = mk("Frame", {
-	Name = "Hotbar", Size = UDim2.fromOffset(430, 84), AnchorPoint = Vector2.new(0.5, 1),
-	Position = UDim2.new(0.5, 0, 1, -8), BackgroundColor3 = Color3.fromRGB(10, 10, 12),
-	BackgroundTransparency = 0.3, BorderSizePixel = 0, ZIndex = 5,
+	Name = "Hotbar", Size = UDim2.fromOffset(464, 92), AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -10), BackgroundColor3 = Color3.fromRGB(8, 10, 13),
+	BackgroundTransparency = 0.28, BorderSizePixel = 0, ZIndex = 5,
 }, gui)
-mk("UICorner", {CornerRadius = UDim.new(0, 10)}, hotbar)
+mk("UICorner", {CornerRadius = UDim.new(0, 14)}, hotbar)
+mk("UIStroke", {Thickness = 1, Color = Color3.fromRGB(255, 255, 255), Transparency = 0.88}, hotbar)
 
 local slots = {}
 for i, t in ipairs(TOOLS) do
 	local btn = mk("TextButton", {
-		Size = UDim2.fromOffset(74, 68), Position = UDim2.fromOffset(8 + (i - 1) * 83, 8),
-		BackgroundColor3 = Color3.fromRGB(28, 28, 32), BackgroundTransparency = 0.08,
+		Size = UDim2.fromOffset(84, 76), Position = UDim2.fromOffset(8 + (i - 1) * 91, 8),
+		BackgroundColor3 = Color3.fromRGB(18, 21, 26), BackgroundTransparency = 0.08,
 		AutoButtonColor = true, Text = "", ZIndex = 6,
 	}, hotbar)
-	mk("UICorner", {CornerRadius = UDim.new(0, 7)}, btn)
-	mk("Frame", {
-		Size = UDim2.new(1, -12, 0, 4), Position = UDim2.fromOffset(6, 6),
-		BackgroundColor3 = t.col, BorderSizePixel = 0, ZIndex = 7,
+	mk("UICorner", {CornerRadius = UDim.new(0, 9)}, btn)
+	local vp = mk("ViewportFrame", {
+		Name = "Icon", Size = UDim2.fromOffset(76, 52), Position = UDim2.fromOffset(4, 3),
+		BackgroundColor3 = Color3.fromRGB(26, 31, 37), BackgroundTransparency = 0.15,
+		BorderSizePixel = 0, ZIndex = 7, Ambient = Color3.fromRGB(120, 122, 126),
+		LightColor = Color3.fromRGB(255, 246, 232), LightDirection = Vector3.new(-0.4, -0.7, -0.6),
 	}, btn)
+	mk("UICorner", {CornerRadius = UDim.new(0, 7)}, vp)
 	mk("TextLabel", {
-		Size = UDim2.fromOffset(20, 16), Position = UDim2.fromOffset(6, 12), BackgroundTransparency = 1,
-		Text = t.key, Font = Enum.Font.GothamBold, TextSize = 13, TextColor3 = Color3.fromRGB(150, 150, 160), ZIndex = 7,
+		Size = UDim2.fromOffset(18, 16), Position = UDim2.fromOffset(0, 4), AnchorPoint = Vector2.new(1, 0),
+		BackgroundTransparency = 1, Text = t.key, Font = UIB, TextSize = 12,
+		TextColor3 = Color3.fromRGB(215, 222, 230), TextTransparency = 0.25, ZIndex = 8,
 	}, btn)
-	mk("TextLabel", {
-		Size = UDim2.new(1, -8, 0, 18), Position = UDim2.fromOffset(4, 30), BackgroundTransparency = 1,
-		Text = t.label, Font = Enum.Font.GothamMedium, TextSize = 13, TextColor3 = Color3.fromRGB(240, 240, 240), ZIndex = 7,
+	local nameLbl = mk("TextLabel", {
+		Size = UDim2.fromOffset(74, 16), Position = UDim2.fromOffset(5, 57), BackgroundTransparency = 1,
+		Text = t.label, Font = UIS, TextSize = 11, TextColor3 = Color3.fromRGB(175, 185, 195),
+		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 8,
 	}, btn)
 	local stockLbl = mk("TextLabel", {
-		Size = UDim2.new(1, -8, 0, 16), Position = UDim2.fromOffset(4, 48), BackgroundTransparency = 1,
-		Text = "", Font = Enum.Font.Code, TextSize = 12, TextColor3 = Color3.fromRGB(160, 220, 180), ZIndex = 7,
+		Size = UDim2.fromOffset(78, 16), Position = UDim2.fromOffset(0, 57), BackgroundTransparency = 1,
+		Text = "", Font = MONO, TextSize = 11, TextColor3 = Color3.fromRGB(160, 225, 185),
+		TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 8,
 	}, btn)
-	local border = mk("UIStroke", {Thickness = 1.5, Color = Color3.fromRGB(80, 80, 90), Transparency = 0.35}, btn)
-	slots[t.id] = {btn = btn, stock = stockLbl, border = border}
+	local border = mk("UIStroke", {Thickness = 1.2, Color = Color3.fromRGB(76, 86, 98), Transparency = 0.4}, btn)
+	slots[t.id] = {btn = btn, stock = stockLbl, border = border, viewport = vp, label = nameLbl}
 end
 
 -- ==== botões de ação (O2 e TRATAR) ====
 local useBtn = mk("TextButton", {
-	Name = "UseButton", Size = UDim2.fromOffset(128, 64), AnchorPoint = Vector2.new(1, 1),
-	Position = UDim2.new(1, -10, 1, -106), BackgroundColor3 = Color3.fromRGB(70, 40, 14),
-	BackgroundTransparency = 0.1, Text = "TRATAR\n(segure)", Font = Enum.Font.GothamBold, TextSize = 15,
-	TextColor3 = Color3.fromRGB(255, 220, 170), AutoButtonColor = true, ZIndex = 6,
+	Name = "UseButton", Size = UDim2.fromOffset(132, 60), AnchorPoint = Vector2.new(1, 1),
+	Position = UDim2.new(1, -12, 1, -112), BackgroundColor3 = Color3.fromRGB(62, 38, 14),
+	BackgroundTransparency = 0.08, Text = "TRATAR\n(segure)", Font = UIB, TextSize = 15,
+	TextColor3 = Color3.fromRGB(255, 224, 180), AutoButtonColor = true, ZIndex = 6,
 }, gui)
-mk("UICorner", {CornerRadius = UDim.new(0, 12)}, useBtn)
+mk("UICorner", {CornerRadius = UDim.new(0, 14)}, useBtn)
+mk("UIStroke", {Thickness = 1.2, Color = Color3.fromRGB(255, 190, 110), Transparency = 0.45}, useBtn)
 
 local o2Btn = mk("TextButton", {
-	Name = "O2Button", Size = UDim2.fromOffset(96, 88), AnchorPoint = Vector2.new(1, 1),
-	Position = UDim2.new(1, -10, 1, -12), BackgroundColor3 = Color3.fromRGB(16, 46, 60),
-	BackgroundTransparency = 0.1, Text = "O2\n(segure)\n[E]", Font = Enum.Font.GothamBold, TextSize = 14,
-	TextColor3 = Color3.fromRGB(160, 230, 255), AutoButtonColor = true, ZIndex = 6,
+	Name = "O2Button", Size = UDim2.fromOffset(100, 92), AnchorPoint = Vector2.new(1, 1),
+	Position = UDim2.new(1, -12, 1, -12), BackgroundColor3 = Color3.fromRGB(14, 44, 60),
+	BackgroundTransparency = 0.08, Text = "O2\n(segure)\n[E]", Font = UIB, TextSize = 14,
+	TextColor3 = Color3.fromRGB(165, 232, 255), AutoButtonColor = true, ZIndex = 6,
 }, gui)
-mk("UICorner", {CornerRadius = UDim.new(0, 12)}, o2Btn)
+mk("UICorner", {CornerRadius = UDim.new(0, 14)}, o2Btn)
+mk("UIStroke", {Thickness = 1.2, Color = Color3.fromRGB(110, 210, 255), Transparency = 0.45}, o2Btn)
 
 -- ==== mensagens ====
 local msgLabel = mk("TextLabel", {
-	Name = "Message", Size = UDim2.fromOffset(460, 44), AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 12), BackgroundTransparency = 1, Text = "",
-	Font = Enum.Font.GothamBold, TextSize = 15, TextColor3 = Color3.fromRGB(240, 240, 240),
-	TextStrokeTransparency = 0.1, TextStrokeColor3 = Color3.fromRGB(0, 0, 0), TextWrapped = true, ZIndex = 9,
+	Name = "Message", Size = UDim2.fromOffset(520, 46), AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 14), BackgroundTransparency = 1, Text = "",
+	Font = UIB, TextSize = 16, TextColor3 = Color3.fromRGB(240, 240, 240),
+	TextStrokeTransparency = 0.12, TextStrokeColor3 = Color3.fromRGB(0, 0, 0), TextWrapped = true, ZIndex = 9,
 }, gui)
 
 local hint = mk("TextLabel", {
-	Name = "Hint", Size = UDim2.fromOffset(640, 34), AnchorPoint = Vector2.new(0.5, 1),
-	Position = UDim2.new(0.5, 0, 1, -100), BackgroundTransparency = 1,
+	Name = "Hint", Size = UDim2.fromOffset(680, 34), AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -106), BackgroundTransparency = 1,
 	Text = isMobile
 		and "Arraste para mirar · segure TRATAR · O2 para oxigênio · toque nas ferramentas para trocar"
 		or "1–5 trocam ferramenta · segure CLIQUE (ou F) para tratar · E segura o oxigênio",
-	Font = Enum.Font.GothamMedium, TextSize = 13, TextColor3 = Color3.fromRGB(225, 225, 225),
-	TextStrokeTransparency = 0.25, TextStrokeColor3 = Color3.fromRGB(0, 0, 0), ZIndex = 8,
+	Font = UIS, TextSize = 13, TextColor3 = Color3.fromRGB(222, 226, 230),
+	TextStrokeTransparency = 0.3, TextStrokeColor3 = Color3.fromRGB(0, 0, 0), ZIndex = 8,
 }, gui)
 
 -- ==== tela de melhoria (roguelike) ====
 local reward = mk("Frame", {
-	Name = "Reward", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(4, 6, 8),
-	BackgroundTransparency = 0.3, Visible = false, ZIndex = 20, Active = true,
+	Name = "Reward", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(4, 7, 9),
+	BackgroundTransparency = 0.22, Visible = false, ZIndex = 20, Active = true,
 }, gui)
 mk("TextLabel", {
-	Size = UDim2.fromOffset(700, 40), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.14, 0),
-	BackgroundTransparency = 1, Text = "PACIENTE ESTABILIZADO", Font = Enum.Font.GothamBlack,
+	Size = UDim2.fromOffset(700, 42), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.14, 0),
+	BackgroundTransparency = 1, Text = "PACIENTE ESTABILIZADO", Font = UIB,
 	TextSize = 30, TextColor3 = Color3.fromRGB(190, 255, 205), ZIndex = 21,
 }, reward)
 mk("TextLabel", {
-	Size = UDim2.fromOffset(700, 24), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.14, 42),
+	Size = UDim2.fromOffset(700, 24), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.14, 44),
 	BackgroundTransparency = 1, Text = "Escolha uma melhoria para o próximo paciente",
-	Font = Enum.Font.GothamMedium, TextSize = 15, TextColor3 = Color3.fromRGB(200, 205, 200), ZIndex = 21,
+	Font = UIS, TextSize = 15, TextColor3 = Color3.fromRGB(200, 205, 200), ZIndex = 21,
 }, reward)
 local rewardList = mk("Frame", {
 	Size = UDim2.fromOffset(540, 228), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.30, 0),
@@ -262,24 +304,24 @@ local dead = mk("Frame", {
 }, gui)
 local deadTitle = mk("TextLabel", {
 	Size = UDim2.fromOffset(800, 70), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.22, 0),
-	BackgroundTransparency = 1, Text = "VOCÊ FOI DEVORADO", Font = Enum.Font.GothamBlack,
+	BackgroundTransparency = 1, Text = "VOCÊ FOI DEVORADO", Font = UIB,
 	TextSize = 44, TextColor3 = Color3.fromRGB(255, 70, 60), TextStrokeTransparency = 0.1,
 	TextStrokeColor3 = Color3.fromRGB(0, 0, 0), ZIndex = 23,
 }, dead)
 local deadCause = mk("TextLabel", {
 	Size = UDim2.fromOffset(660, 44), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.44, 0),
-	BackgroundTransparency = 1, Text = "", Font = Enum.Font.GothamMedium, TextSize = 18,
+	BackgroundTransparency = 1, Text = "", Font = UIS, TextSize = 18,
 	TextColor3 = Color3.fromRGB(240, 210, 200), TextWrapped = true, ZIndex = 23,
 }, dead)
 local deadStats = mk("TextLabel", {
 	Size = UDim2.fromOffset(660, 26), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.56, 0),
-	BackgroundTransparency = 1, Text = "", Font = Enum.Font.GothamMedium, TextSize = 15,
+	BackgroundTransparency = 1, Text = "", Font = UIS, TextSize = 15,
 	TextColor3 = Color3.fromRGB(190, 190, 190), ZIndex = 23,
 }, dead)
 local retryBtn = mk("TextButton", {
 	Size = UDim2.fromOffset(280, 58), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.68, 0),
 	BackgroundColor3 = Color3.fromRGB(90, 22, 20), BackgroundTransparency = 0.05,
-	Text = "TENTAR DE NOVO", Font = Enum.Font.GothamBold, TextSize = 20,
+	Text = "TENTAR DE NOVO", Font = UIB, TextSize = 20,
 	TextColor3 = Color3.fromRGB(255, 235, 225), AutoButtonColor = true, ZIndex = 23,
 }, dead)
 mk("UICorner", {CornerRadius = UDim.new(0, 12)}, retryBtn)
@@ -365,7 +407,8 @@ local function selectTool(id)
 		local on = tid == id
 		s.border.Color = on and Color3.fromRGB(120, 255, 160) or Color3.fromRGB(80, 80, 90)
 		s.border.Thickness = on and 2.5 or 1.5
-		s.btn.BackgroundColor3 = on and Color3.fromRGB(40, 54, 45) or Color3.fromRGB(28, 28, 32)
+		s.btn.BackgroundColor3 = on and Color3.fromRGB(34, 48, 42) or Color3.fromRGB(18, 21, 26)
+		if s.label then s.label.TextColor3 = on and Color3.fromRGB(235, 245, 240) or Color3.fromRGB(175, 185, 195) end
 	end
 end
 
@@ -489,20 +532,20 @@ local function showReward(cards)
 	for i, c in ipairs(cards) do
 		local btn = mk("TextButton", {
 			Size = UDim2.new(1, 0, 0, 64), Position = UDim2.fromOffset(0, (i - 1) * 78),
-			BackgroundColor3 = Color3.fromRGB(22, 32, 26), BackgroundTransparency = 0.05,
+			BackgroundColor3 = Color3.fromRGB(12, 24, 20), BackgroundTransparency = 0.04,
 			Text = "", AutoButtonColor = true, ZIndex = 22,
 		}, rewardList)
-		mk("UICorner", {CornerRadius = UDim.new(0, 10)}, btn)
-		mk("UIStroke", {Thickness = 1.5, Color = Color3.fromRGB(100, 200, 130), Transparency = 0.3}, btn)
+		mk("UICorner", {CornerRadius = UDim.new(0, 12)}, btn)
+		mk("UIStroke", {Thickness = 1.5, Color = Color3.fromRGB(70, 210, 160), Transparency = 0.35}, btn)
 		mk("TextLabel", {
 			Size = UDim2.new(1, -20, 0, 24), Position = UDim2.fromOffset(12, 7), BackgroundTransparency = 1,
 			Text = c.name .. (((c.lvl or 1) > 1) and ("  Nv." .. tostring(c.lvl)) or ""),
-			Font = Enum.Font.GothamBold, TextSize = 16, TextColor3 = Color3.fromRGB(190, 255, 200),
+			Font = Enum.Font.SourceSansBold, TextSize = 16, TextColor3 = Color3.fromRGB(190, 255, 200),
 			TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 23,
 		}, btn)
 		mk("TextLabel", {
 			Size = UDim2.new(1, -20, 0, 22), Position = UDim2.fromOffset(12, 33), BackgroundTransparency = 1,
-			Text = c.desc or "", Font = Enum.Font.Gotham, TextSize = 13,
+			Text = c.desc or "", Font = Enum.Font.SourceSans, TextSize = 13,
 			TextColor3 = Color3.fromRGB(220, 225, 220), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 23,
 		}, btn)
 		btn.MouseButton1Click:Connect(function()
@@ -980,6 +1023,35 @@ do
 			Color3.fromRGB(214, 220, 228), Enum.Material.Metal)
 	end
 
+	-- ============ LUVA CIRURGICA (mao em 1a pessoa) ============
+	local function addGlove(rig)
+		local glove = Color3.fromRGB(112, 164, 192)
+		local gloveDark = Color3.fromRGB(88, 136, 164)
+		local gown = Color3.fromRGB(58, 96, 116)
+		rig.add("hand", Enum.PartType.Ball, Vector3.new(0.36, 0.42, 0.46),
+			CFrame.new(0.20, -0.10, 0.24) * CFrame.Angles(0, 0, math.rad(-14)), glove)
+		for i = 0, 3 do
+			local z = 0.41 - i * 0.135
+			rig.add("hand", Enum.PartType.Cylinder, Vector3.new(0.40, 0.13, 0.13),
+				CFrame.new(0.06, 0.09 - i * 0.012, z) * CFrame.Angles(0, math.rad(-8 - i * 3), math.rad(6)), glove)
+			rig.add("hand", Enum.PartType.Ball, Vector3.new(0.17, 0.17, 0.17),
+				CFrame.new(-0.12, 0.075 - i * 0.012, z - 0.02), gloveDark)
+		end
+		rig.add("hand", Enum.PartType.Cylinder, Vector3.new(0.34, 0.15, 0.15),
+			CFrame.new(0.10, -0.17, 0.16) * CFrame.Angles(0, math.rad(-28), math.rad(-18)), gloveDark)
+		rig.add("hand", Enum.PartType.Cylinder, Vector3.new(0.16, 0.34, 0.34),
+			CFrame.new(0.24, -0.20, 0.44) * CFrame.Angles(math.rad(-20), math.rad(24), 0) * RY, glove)
+		local d = Vector3.new(0.5, -0.52, 0.68).Unit
+		local p0 = Vector3.new(0.27, -0.24, 0.48)
+		local p1 = p0 + d * 0.62
+		local mid = (p0 + p1) * 0.5
+		local sleeveCF = CFrame.new(mid, mid + d) * CFrame.Angles(0, math.rad(90), 0)
+		rig.add("hand", Enum.PartType.Cylinder, Vector3.new(0.66, 0.40, 0.40), sleeveCF, gown)
+	end
+	for _, rig in pairs(rigs) do
+		addGlove(rig)
+	end
+
 	local function setRigVisible(rig, vis)
 		if rig.visible == vis then return end
 		rig.visible = vis
@@ -1013,6 +1085,55 @@ do
 	fx.RotSpeed = NumberRange.new(-200, 200)
 	fx.Parent = fxPart
 
+	-- ============ ICONES 3D DAS FERRAMENTAS (ViewportFrame) ============
+	local icons = {}
+	local function buildIcon(rig)
+		local slot = slots and slots[rig.id]
+		if not slot or not slot.viewport then return end
+		local vp = slot.viewport
+		local wm = Instance.new("WorldModel")
+		wm.Parent = vp
+		local center = Vector3.new(0, 0, 0)
+		local n = 0
+		for _, e in ipairs(rig.parts) do
+			if e.group ~= "hand" then
+				center = center + e.cf.Position
+				n = n + 1
+			end
+		end
+		if n == 0 then return end
+		center = center / n
+		local radius = 0.3
+		for _, e in ipairs(rig.parts) do
+			if e.group ~= "hand" then
+				local c = e.p:Clone()
+				for _, ch in ipairs(c:GetChildren()) do
+					if ch:IsA("Light") then ch:Destroy() end
+				end
+				c.Anchored = true
+				c.CanCollide = false
+				c.CanQuery = false
+				c.CFrame = e.cf
+				c.Parent = wm
+				local sz = e.p.Size
+				local reach = (e.cf.Position - center).Magnitude + math.max(sz.X, sz.Y, sz.Z) * 0.75
+				if reach > radius then radius = reach end
+			end
+		end
+		local cam = Instance.new("Camera")
+		cam.FieldOfView = 26
+		local dir = Vector3.new(0.95, 0.6, -1.3).Unit
+		local dist = radius / math.tan(math.rad(13)) * 1.02
+		cam.CFrame = CFrame.lookAt(center + dir * dist, center)
+		cam.Parent = vp
+		vp.CurrentCamera = cam
+		wm.WorldPivot = CFrame.new(center)
+		table.insert(icons, {model = wm, center = center, phase = (#icons + 1) * 1.25})
+	end
+	for _, rig in pairs(rigs) do
+		buildIcon(rig)
+	end
+
 	local lastFixedCount = 0
 	local lastAnes = 0
 	local snapPulse = 0
@@ -1040,6 +1161,9 @@ do
 		for _, rig in pairs(rigs) do
 			rig.swayX = lerp(rig.swayX, clamp(-md.X * 0.0035, -0.07, 0.07), math.min(1, dt * 9))
 			rig.swayY = lerp(rig.swayY, clamp(-md.Y * 0.0035, -0.07, 0.07), math.min(1, dt * 9))
+		end
+		for _, ic in ipairs(icons) do
+			ic.model:PivotTo(CFrame.new(ic.center) * CFrame.Angles(0, now * 0.65 + ic.phase, 0))
 		end
 
 		for _, rig in pairs(rigs) do
@@ -1136,4 +1260,159 @@ do
 			fx.Enabled = false
 		end
 	end)
+end
+
+-- ============================================================
+-- ANIMACAO DO TUBARAO NO CLIENTE (mandibula + dentes)
+-- ============================================================
+do
+	local sw = Workspace:WaitForChild("SharkWorld", 45)
+	if sw then
+		local shark = sw:WaitForChild("Shark", 20)
+		local jaw = shark and shark:FindFirstChild("LowerJawModel")
+		-- dobradica no mundo: origem (0,12.2,3) + (0,-2.6,5.3)
+		local hinge = CFrame.new(0, 9.6, 8.3)
+		if jaw then
+			jaw.WorldPivot = hinge
+		end
+
+		local teeth = {}
+		local decoRel = setmetatable({}, {__mode = "k"})
+		local scanned = false
+		local function scanTeeth()
+			local count = 0
+			for _, d in ipairs(sw:GetDescendants()) do
+				if d:IsA("BasePart") and d:GetAttribute("IsTooth") then
+					local nm = d:GetAttribute("ToothName")
+					if nm and not teeth[nm] then
+						teeth[nm] = {
+							part = d, baseCF = d.CFrame,
+							lower = (jaw ~= nil and d:IsDescendantOf(jaw)) or false,
+							prevFixed = nil, popT = nil, popBase = nil,
+						}
+						count = count + 1
+					end
+				end
+			end
+			if count > 0 then scanned = true end
+			return count
+		end
+
+		local snapSnd = Instance.new("Sound")
+		snapSnd.SoundId = "rbxasset://sounds/snap.wav"
+		snapSnd.Volume = 0.45
+		snapSnd.Parent = gui
+		local chompSnd = Instance.new("Sound")
+		chompSnd.SoundId = "rbxasset://sounds/bass.wav"
+		chompSnd.Volume = 0.7
+		chompSnd.Parent = gui
+
+		local jawAngle = 0
+		local wasDead = false
+
+		RunService:BindToRenderStep("SharkTeeth", Enum.RenderPriority.Camera.Value, function(dt)
+			if not jaw then return end
+			if not scanned then
+				if scanTeeth() == 0 then return end
+			end
+			local now = os.clock()
+			local s = state
+			local alive = s ~= nil and (s.phase == "playing" or s.phase == "reward")
+			local dead = s ~= nil and s.phase == "dead"
+			local stressN = s and clamp((s.stress or 0) / 100, 0, 1) or 0
+			local thr = s and (s.thrash or 0) or 0
+
+			if dead and not wasDead then
+				wasDead = true
+				chompSnd.TimePosition = 0
+				pcall(function() chompSnd:Play() end)
+			elseif not dead then
+				wasDead = false
+			end
+
+			-- mandibula: respira, abre mais com estresse, morde ao morrer
+			local target
+			if dead then
+				target = math.rad(8.2)
+			elseif alive then
+				local breath = 0.5 + 0.5 * math.sin(now * (1.0 + stressN * 1.7))
+				target = -(math.rad(0.8) + math.rad(1.9) * breath * (0.5 + stressN))
+				if thr > 0.05 then
+					target = target + thr * math.sin(now * 33) * math.rad(2.0)
+				end
+			else
+				target = 0
+			end
+			jawAngle = lerp(jawAngle, target, math.min(1, dt * (dead and 16 or 3.5)))
+			local roll = thr * math.sin(now * 29 + 1.1) * math.rad(0.9)
+			local jawCF = hinge * CFrame.Angles(jawAngle + math.rad(0.35) * math.sin(now * 1.3), 0, roll)
+			jaw:PivotTo(jawCF)
+			local jawDelta = jawCF * hinge:Inverse()
+
+			local tr = alive and s and s.treating or nil
+			local activeName = tr and tr.tooth or nil
+
+			for name, ti in pairs(teeth) do
+				local rest = ti.lower and (jawDelta * ti.baseCF) or ti.baseCF
+				local anim = rest
+				local moved = ti.lower
+				local rec = s and s.teeth and s.teeth[name]
+				local fixedNow = (rec ~= nil and rec.fixed == true)
+				if ti.prevFixed == nil then
+					ti.prevFixed = fixedNow
+				elseif fixedNow and not ti.prevFixed then
+					ti.popT = now
+					ti.popBase = ti.part.Size
+					snapSnd.PlaybackSpeed = 0.92 + math.random() * 0.22
+					snapSnd.TimePosition = 0
+					pcall(function() snapSnd:Play() end)
+				end
+				ti.prevFixed = fixedNow
+				if ti.popT then
+					local el = now - ti.popT
+					if el >= 0.34 then
+						if ti.popBase then ti.part.Size = ti.popBase end
+						ti.popT = nil
+					else
+						local f = 1 + 0.22 * math.sin((el / 0.34) * math.pi)
+						ti.part.Size = (ti.popBase or ti.part.Size) * f
+						moved = true
+					end
+				end
+				if tr and name == activeName then
+					local speed, amp, twist
+					if tr.kind == "examine" then
+						speed, amp, twist = 8, 0.03, 0.05
+					elseif tr.tool == "drill" then
+						speed, amp, twist = 47, 0.035, 0.9
+					elseif tr.tool == "saw" then
+						speed, amp, twist = 33, 0.07, 1.1
+					elseif tr.tool == "pliers" then
+						speed, amp, twist = 21, 0.06, 0.8
+					else
+						speed, amp, twist = 13, 0.025, 0.5
+					end
+					local scale = 0.35 + 0.65 * clamp(tr.progress or 0.15, 0, 1)
+					local a = math.sin(now * speed) * amp * scale
+					local b = math.cos(now * speed * 1.37 + 0.4) * amp * scale
+					anim = rest * CFrame.new(a * 0.3, b * 0.22, 0)
+						* CFrame.Angles(a * twist, b * twist * 0.9, a * twist * 0.7)
+					moved = true
+				end
+				if moved then
+					ti.part.CFrame = anim
+					for _, ch in ipairs(ti.part:GetChildren()) do
+						if ch:IsA("BasePart") then
+							local rel = decoRel[ch]
+							if not rel then
+								rel = ti.baseCF:Inverse() * ch.CFrame
+								decoRel[ch] = rel
+							end
+							ch.CFrame = anim * rel
+						end
+					end
+				end
+			end
+		end)
+	end
 end
