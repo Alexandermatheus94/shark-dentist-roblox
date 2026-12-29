@@ -368,13 +368,13 @@ local function buildRoom(parent)
 	end
 
 	-- correntes do teto ate o tubarao + 2 correntes soltas com gancho
-	buildChain(root, "ChainA", Vector3.new(-5.0, 25.0, 7.5), Vector3.new(-5.0, 18.6, 7.5))
-	buildChain(root, "ChainB", Vector3.new(5.0, 25.0, 7.5), Vector3.new(5.0, 18.6, 7.5))
-	buildChain(root, "ChainC", Vector3.new(-4.2, 25.0, 17.0), Vector3.new(-4.2, 18.8, 17.0))
-	buildChain(root, "ChainD", Vector3.new(4.2, 25.0, 17.0), Vector3.new(4.2, 18.8, 17.0))
+	buildChain(root, "ChainA", Vector3.new(-4.4, 25.0, 7.0), Vector3.new(-4.4, 17.2, 7.0))
+	buildChain(root, "ChainB", Vector3.new(4.4, 25.0, 7.0), Vector3.new(4.4, 17.2, 7.0))
+	buildChain(root, "ChainC", Vector3.new(-4.4, 25.0, 16.5), Vector3.new(-4.4, 17.9, 16.5))
+	buildChain(root, "ChainD", Vector3.new(4.4, 25.0, 16.5), Vector3.new(4.4, 17.9, 16.5))
 	buildChain(root, "ChainLoose1", Vector3.new(-17.5, 25.0, -2.0), Vector3.new(-17.5, 20.4, -2.0))
 	buildChain(root, "ChainLoose2", Vector3.new(16.8, 25.0, 4.0), Vector3.new(16.8, 19.6, 4.0))
-	for _, p in ipairs({{-5.0, 18.2, 7.5}, {5.0, 18.2, 7.5}, {-4.2, 18.4, 17.0}, {4.2, 18.4, 17.0}}) do
+	for _, p in ipairs({{-4.4, 16.8, 7.0}, {4.4, 16.8, 7.0}, {-4.4, 17.55, 16.5}, {4.4, 17.55, 16.5}}) do
 		ball(root, "ChainCollar", Vector3.new(1.1, 0.7, 1.1), CFrame.new(p[1], p[2], p[3]), Color3.fromRGB(70, 70, 78), pipeMat)
 	end
 
