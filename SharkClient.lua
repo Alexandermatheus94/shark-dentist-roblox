@@ -855,6 +855,14 @@ task.spawn(function()
 	if #toothParts == 0 then
 		pcall(collectTeeth)
 	end
+	for _ = 1, 20 do
+		task.wait(1)
+		if #toothParts < 19 then
+			pcall(collectTeeth)
+		else
+			break
+		end
+	end
 end)
 -- ============================================================
 -- VIEWMODEL: equipamento na mao (1a pessoa) + animacoes
@@ -1279,8 +1287,8 @@ do
 		local teeth = {}
 		local decoRel = setmetatable({}, {__mode = "k"})
 		local scanned = false
+		local scanTries = 0
 		local function scanTeeth()
-			local count = 0
 			for _, d in ipairs(sw:GetDescendants()) do
 				if d:IsA("BasePart") and d:GetAttribute("IsTooth") then
 					local nm = d:GetAttribute("ToothName")
@@ -1290,12 +1298,16 @@ do
 							lower = (jaw ~= nil and d:IsDescendantOf(jaw)) or false,
 							prevFixed = nil, popT = nil, popBase = nil,
 						}
-						count = count + 1
 					end
 				end
 			end
-			if count > 0 then scanned = true end
-			return count
+			local total = 0
+			for _ in pairs(teeth) do total = total + 1 end
+			scanTries = scanTries + 1
+			if total >= 19 or scanTries >= 120 then
+				scanned = true
+			end
+			return total
 		end
 
 		local snapSnd = Instance.new("Sound")
@@ -1313,7 +1325,7 @@ do
 		RunService:BindToRenderStep("SharkTeeth", Enum.RenderPriority.Camera.Value, function(dt)
 			if not jaw then return end
 			if not scanned then
-				if scanTeeth() == 0 then return end
+				if scanTeeth() < 19 then return end
 			end
 			local now = os.clock()
 			local s = state
