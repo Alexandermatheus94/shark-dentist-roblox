@@ -4,6 +4,12 @@ Recriação em Roblox do jogo **Shark Dentist** (Alice Games, Steam): horror rog
 
 Tudo em Luau puro, sem assets externos: o mundo (clínica + tubarão + dentes), o HUD e as regras são gerados pelo código.
 
+## Novidades da v2
+- **Equipamento na mao**: seringa, espelho, broca, alicate e serra aparecem em primeira pessoa no canto inferior direito, com luz propria para nao sumir no escuro.
+- **Animacoes de uso**: broca vibra e gira a ponta, serra gira o disco, alicate abre/fecha, seringa empurra o embolo, espelho inclina; tudo reage ao mouse (sway) e a respiracao.
+- **Tubarao vivo**: corpo respira e balanca (mais rapido com estresse), mandibula abre junto, olhos esquentam de amarelo para vermelho conforme o estresse, dente tremendo durante o tratamento, "pop" ao concluir, faiscas/particulas no dente.
+- **Cenario arredondado**: tubarao de formas organicas (bolas e cilindros), plataforma redonda, luminaria cirurgica redonda com anel de bulbos, lampadas industriais, monitor CRT redondo, carrinho circular, correntes de elos, tubulacoes com flanges/valvula, suporte de soro e ventilacoes redondas.
+
 ## Arquivos
 
 | Arquivo | Onde vai | O que é |
