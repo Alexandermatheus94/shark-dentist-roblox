@@ -20,6 +20,20 @@ jobs:
           chmod +x luau-bin/* 2>/dev/null || true
           ls -la luau-bin
 
+      - name: Validar SharkDentist.rbxlx (XML)
+        run: |
+          python3 - <<"PY"
+          import xml.etree.ElementTree as ET
+          t = ET.parse("SharkDentist.rbxlx")
+          r = t.getroot()
+          items = r.findall("Item")
+          print("root:", r.tag, "servicos:", [i.get("class") for i in items])
+          srcs = [e for e in r.iter("ProtectedString") if e.get("name") == "Source"]
+          for s in srcs:
+              print("script bytes:", len(s.text or ""))
+          assert len(srcs) == 2
+          PY
+
       - name: Checar sintaxe (luau-compile)
         run: |
           set -e
