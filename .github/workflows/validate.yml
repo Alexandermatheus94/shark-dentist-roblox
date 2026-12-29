@@ -1,0 +1,29 @@
+name: Validate Luau
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  release:
+    types: [published]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Baixar Luau (compilador)
+        run: |
+          curl -sSL -o luau.zip https://github.com/luau-lang/luau/releases/latest/download/luau-ubuntu.zip
+          unzip -q luau.zip -d luau-bin
+          chmod +x luau-bin/* 2>/dev/null || true
+          ls -la luau-bin
+
+      - name: Checar sintaxe (luau-compile)
+        run: |
+          set -e
+          for f in SharkServer.lua SharkClient.lua Installer.lua; do
+            echo "== $f"
+            ./luau-bin/luau-compile --text "$f" > /dev/null && echo "OK: $f"
+          done
